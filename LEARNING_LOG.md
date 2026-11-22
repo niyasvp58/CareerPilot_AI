@@ -43,6 +43,14 @@ Concepts learned, in order, with the resource used. One entry per learning check
 - Resource: https://htmx.org/docs/ (Introduction + Examples)
 - Studied on: 2026-11-22
 
+## Why tests from day 1 (pytest-django)
+- What: `pytest-django` gives plain `def test_...():` functions access to Django's test
+  database and client, via fixtures like `client` and the `@pytest.mark.django_db` marker.
+- Why: catching regressions early is cheap; catching them 10 phases later is expensive.
+  It also forces real infrastructure (a working test DB) to exist from the start.
+- Resource: https://pytest-django.readthedocs.io/en/latest/tutorial.html
+- Studied on: 2026-11-22
+
 <!-- Example entry format:
 ## Topic
 - What:

@@ -21,13 +21,24 @@ place, before any feature code is written.
 - [x] 0.6 Base template + Tailwind CSS + HTMX wired in (home page with an HTMX button
       that swaps in a server-rendered fragment) — **learning checkpoint: Tailwind build
       step, HTMX core idea** (see `LEARNING_LOG.md`)
-- [ ] 0.7 `requirements/base.txt` + `dev.txt`, `.gitignore`, `.env.example`, first commit
-- [ ] 0.8 `pytest` + `pytest-django` installed, one trivial passing test, confirm `pytest`
-      runs — **learning checkpoint: why tests from day 1**
-- [ ] 0.9 Remaining docs scaffolded (`PROGRESS.md`, `LEARNING_LOG.md`, `BUG_LOG.md`)
+- [x] 0.7 `requirements/base.txt` + `dev.txt` + `prod.txt`, `.gitignore`, `.env.example`,
+      commits made (local only — not pushed, per instruction)
+- [x] 0.8 `pytest` + `pytest-django` installed, two passing tests (home page, HTMX
+      fragment), confirmed via `pytest -q` — **learning checkpoint: why tests from day 1**
+      (see `LEARNING_LOG.md`; also see `BUG_LOG.md` for the CREATEDB permission fix)
+- [x] 0.9 Remaining docs scaffolded (`PROGRESS.md`, `LEARNING_LOG.md`, `BUG_LOG.md`)
 
-Exit criteria: `python manage.py runserver` shows a styled page using Tailwind+HTMX,
-`pytest` passes, repo is committed, all Phase 0 docs exist.
+**Phase 0 exit criteria: ALL MET**
+- `python manage.py runserver` shows a styled page using Tailwind+HTMX ✅ (verified live)
+- `pytest` passes (2/2) ✅
+- repo committed locally ✅ (not pushed — waiting for explicit go-ahead)
+- all Phase 0 docs exist ✅
+
+---
+
+## Phase 1 — Auth & User Profiles (not started — detailed when we begin)
+Goal: custom `User` model (email-based), registration/login/logout, a `Profile` model
+(full name, target role, location, bio, links). Will be broken into tasks when we start.
 
 Next phase after this: **Phase 1 — Auth & User Profiles** (not detailed yet — we break it
 down when we get there).

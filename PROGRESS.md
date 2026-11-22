@@ -2,6 +2,15 @@
 
 Chronological log of completed work, newest first.
 
+## 2026-11-22 — Phase 0 complete
+- Installed `pytest` + `pytest-django`, added `pytest.ini`
+- Wrote 2 passing tests covering the home page and the HTMX ping fragment
+- Fixed a real Postgres permission bug (test DB creation needs `CREATEDB`) — logged in
+  `BUG_LOG.md`
+- Finalized `requirements/base.txt`, `dev.txt`, `prod.txt`
+- All Phase 0 exit criteria met: styled Tailwind+HTMX page works live, `pytest` passes,
+  repo committed locally (not pushed yet)
+
 ## 2026-11-22 — Phase 0: Tailwind + HTMX wired in
 - `npm` project with Tailwind v4 CLI (`npm run build:css`) and `htmx.org` vendored to
   `static/js/htmx.min.js` (no CDN dependency at runtime)
