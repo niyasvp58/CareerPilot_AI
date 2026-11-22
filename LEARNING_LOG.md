@@ -28,6 +28,21 @@ Concepts learned, in order, with the resource used. One entry per learning check
 - Resource: https://django-environ.readthedocs.io/en/latest/ ("Getting started")
 - Studied on: 2026-11-22
 
+## Tailwind CSS (build step)
+- What: utility classes in HTML, compiled by a CLI (`tailwindcss`) into one CSS file
+  (`static/css/output.css`) scanned from your templates — no CSS written by hand.
+- Why: fast, consistent styling without maintaining a separate stylesheet per component.
+- Resource: https://tailwindcss.com/docs/styling-with-utility-classes
+- Studied on: 2026-11-22
+
+## HTMX
+- What: HTML attributes (`hx-get`, `hx-target`, `hx-swap`) that trigger AJAX requests and
+  swap in server-rendered HTML fragments, no custom JS or JSON API required.
+- Why: matches our "Django renders everything" architecture — AI job status updates,
+  CV analysis progress, etc. can all be partial-page swaps instead of a SPA.
+- Resource: https://htmx.org/docs/ (Introduction + Examples)
+- Studied on: 2026-11-22
+
 <!-- Example entry format:
 ## Topic
 - What:

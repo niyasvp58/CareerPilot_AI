@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h2 class="text-xl font-bold text-slate-900">Phase 0 is wired up 🎉</h2>
+        <p class="mt-2 text-slate-600">
+            Django + PostgreSQL + Tailwind CSS are working together. Click the button
+            below — it's an HTMX request that swaps in a fragment rendered by Django,
+            with no page reload and no custom JavaScript.
+        </p>
+        <button
+            class="mt-4 inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-sm
+                   font-medium text-white hover:bg-slate-700 transition"
+            hx-get="{% url 'core:ping' %}"
+            hx-target="#ping-result"
+            hx-swap="innerHTML"
+        >
+            Ping the server
+        </button>
+        <div id="ping-result" class="mt-4 text-sm text-slate-500"></div>
+    </div>
+</div>
+{% endblock %}

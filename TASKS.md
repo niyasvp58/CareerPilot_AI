@@ -18,8 +18,9 @@ place, before any feature code is written.
 - [x] 0.4 Settings split (`base.py`/`dev.py`/`prod.py`) + `django-environ` for `.env`
       handling — **learning checkpoint: 12-factor config / environment variables** (see `LEARNING_LOG.md`)
 - [x] 0.5 Connect PostgreSQL locally, confirm `manage.py migrate` runs clean
-- [ ] 0.6 Base template + Tailwind CSS + HTMX wired in (just a "Hello" page proving the
-      pipeline works) — **learning checkpoint: Tailwind build step, HTMX core idea**
+- [x] 0.6 Base template + Tailwind CSS + HTMX wired in (home page with an HTMX button
+      that swaps in a server-rendered fragment) — **learning checkpoint: Tailwind build
+      step, HTMX core idea** (see `LEARNING_LOG.md`)
 - [ ] 0.7 `requirements/base.txt` + `dev.txt`, `.gitignore`, `.env.example`, first commit
 - [ ] 0.8 `pytest` + `pytest-django` installed, one trivial passing test, confirm `pytest`
       runs — **learning checkpoint: why tests from day 1**

@@ -2,6 +2,13 @@
 
 Chronological log of completed work, newest first.
 
+## 2026-11-22 — Phase 0: Tailwind + HTMX wired in
+- `npm` project with Tailwind v4 CLI (`npm run build:css`) and `htmx.org` vendored to
+  `static/js/htmx.min.js` (no CDN dependency at runtime)
+- `templates/base.html` + `core` app home page with a working HTMX button that fetches
+  a server-rendered fragment — verified via `curl` against the running dev server
+  (home page 200, `/ping/` fragment 200, both static assets served 200)
+
 ## 2026-11-22 — Phase 0: Django project & settings scaffolded
 - Created `config` project + 9 apps under `apps/` (accounts, jobs, applications, cv,
   ai_core, analysis, interview_prep, analytics, core) — no models yet
