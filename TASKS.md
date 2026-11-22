@@ -1,0 +1,31 @@
+# TASKS.md — Current Phase
+
+> We only detail the *current* phase here. Finished phases move their summary to
+> `PROGRESS.md`; this file resets to the next phase's task list when a phase completes.
+
+## Phase 0 — Foundations & Planning
+
+Goal: a correctly structured, empty-but-working Django project, with tooling and docs in
+place, before any feature code is written.
+
+- [x] 0.1 Define scope, architecture, roadmap (`PROJECT_PLAN.md`, `ARCHITECTURE.md`) — done
+- [ ] 0.2 Confirm local toolchain (Python version, PostgreSQL available, Node for Tailwind
+      CLI) — **learning checkpoint: Python virtual environments**
+- [ ] 0.3 Create Django project (`config` project) + apps skeleton (`accounts`, `jobs`,
+      `applications`, `cv`, `ai_core`, `analysis`, `interview_prep`, `analytics`, `core`)
+      with no models yet — **learning checkpoint: Django project vs. app**
+- [ ] 0.4 Settings split (`base.py`/`dev.py`/`prod.py`) + `django-environ` for `.env`
+      handling — **learning checkpoint: 12-factor config / environment variables**
+- [ ] 0.5 Connect PostgreSQL locally, confirm `manage.py migrate` runs clean
+- [ ] 0.6 Base template + Tailwind CSS + HTMX wired in (just a "Hello" page proving the
+      pipeline works) — **learning checkpoint: Tailwind build step, HTMX core idea**
+- [ ] 0.7 `requirements/base.txt` + `dev.txt`, `.gitignore`, `.env.example`, first commit
+- [ ] 0.8 `pytest` + `pytest-django` installed, one trivial passing test, confirm `pytest`
+      runs — **learning checkpoint: why tests from day 1**
+- [ ] 0.9 Remaining docs scaffolded (`PROGRESS.md`, `LEARNING_LOG.md`, `BUG_LOG.md`)
+
+Exit criteria: `python manage.py runserver` shows a styled page using Tailwind+HTMX,
+`pytest` passes, repo is committed, all Phase 0 docs exist.
+
+Next phase after this: **Phase 1 — Auth & User Profiles** (not detailed yet — we break it
+down when we get there).
