@@ -9,14 +9,15 @@ Goal: a correctly structured, empty-but-working Django project, with tooling and
 place, before any feature code is written.
 
 - [x] 0.1 Define scope, architecture, roadmap (`PROJECT_PLAN.md`, `ARCHITECTURE.md`) — done
-- [ ] 0.2 Confirm local toolchain (Python version, PostgreSQL available, Node for Tailwind
-      CLI) — **learning checkpoint: Python virtual environments**
-- [ ] 0.3 Create Django project (`config` project) + apps skeleton (`accounts`, `jobs`,
+- [x] 0.2 Confirm local toolchain (Python 3.13, PostgreSQL 16 running, Node 22, venv
+      created, `career_platform` DB created) — **learning checkpoint: Python virtual
+      environments** (see `LEARNING_LOG.md`)
+- [x] 0.3 Create Django project (`config` project) + apps skeleton (`accounts`, `jobs`,
       `applications`, `cv`, `ai_core`, `analysis`, `interview_prep`, `analytics`, `core`)
-      with no models yet — **learning checkpoint: Django project vs. app**
-- [ ] 0.4 Settings split (`base.py`/`dev.py`/`prod.py`) + `django-environ` for `.env`
-      handling — **learning checkpoint: 12-factor config / environment variables**
-- [ ] 0.5 Connect PostgreSQL locally, confirm `manage.py migrate` runs clean
+      with no models yet — **learning checkpoint: Django project vs. app** (see `LEARNING_LOG.md`)
+- [x] 0.4 Settings split (`base.py`/`dev.py`/`prod.py`) + `django-environ` for `.env`
+      handling — **learning checkpoint: 12-factor config / environment variables** (see `LEARNING_LOG.md`)
+- [x] 0.5 Connect PostgreSQL locally, confirm `manage.py migrate` runs clean
 - [ ] 0.6 Base template + Tailwind CSS + HTMX wired in (just a "Hello" page proving the
       pipeline works) — **learning checkpoint: Tailwind build step, HTMX core idea**
 - [ ] 0.7 `requirements/base.txt` + `dev.txt`, `.gitignore`, `.env.example`, first commit

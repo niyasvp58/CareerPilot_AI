@@ -2,10 +2,36 @@
 
 Concepts learned, in order, with the resource used. One entry per learning checkpoint.
 
-<!-- Example entry format:
 ## Python virtual environments
-- What: isolated per-project dependency sandboxes
-- Why: avoids version conflicts between projects
-- Resource: <link>
+- What: an isolated folder (`venv/`) containing its own Python interpreter and its own
+  installed packages, separate from system Python.
+- Why: lets this project pin exact Django/DRF/anthropic versions without clashing with
+  other projects or the system's Python tools.
+- Resource: https://docs.python.org/3/library/venv.html ("venv — Creation of virtual
+  environments")
 - Studied on: 2026-11-22
+
+## Django project vs. app
+- What: the "project" (`config/`) holds settings/URLs/WSGI — one per site. An "app"
+  (`apps/<name>/`) is a self-contained module for one domain concern, plugged into
+  `INSTALLED_APPS`.
+- Why: lets `ai_core` (Claude API plumbing) stay fully decoupled from `jobs`/`cv`/etc.,
+  matching the app boundaries in `ARCHITECTURE.md`.
+- Resource: https://docs.djangoproject.com/en/5.1/intro/tutorial01/ ("Writing your first
+  Django app, part 1")
+- Studied on: 2026-11-22
+
+## 12-factor config / environment variables
+- What: config that differs per environment (SECRET_KEY, DEBUG, DATABASE_URL) lives in
+  environment variables, loaded from a gitignored `.env` locally via `django-environ`.
+- Why: same code runs in dev/CI/prod by swapping env vars; secrets never enter git history.
+- Resource: https://django-environ.readthedocs.io/en/latest/ ("Getting started")
+- Studied on: 2026-11-22
+
+<!-- Example entry format:
+## Topic
+- What:
+- Why:
+- Resource:
+- Studied on:
 -->

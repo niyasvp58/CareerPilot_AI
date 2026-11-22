@@ -1,0 +1,6 @@
+asgiref==3.13.0
+Django==5.1.15
+django-environ==0.14.0
+psycopg==3.3.9
+psycopg-binary==3.3.9
+sqlparse==0.6.1
