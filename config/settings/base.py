@@ -95,7 +95,15 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+# Only the compiled/vendored assets are servable static files - static/src/
+# holds Tailwind's raw build *input* (input.css, with an `@import "tailwindcss"`
+# line resolved by the Tailwind CLI, not by Django/WhiteNoise) and must never
+# be swept up by collectstatic. The (prefix, path) tuple form keeps the same
+# {% static 'css/...' %} / {% static 'js/...' %} URLs templates already use.
+STATICFILES_DIRS = [
+    ("css", BASE_DIR / "static" / "css"),
+    ("js", BASE_DIR / "static" / "js"),
+]
 
 # MEDIA_ROOT is where uploaded CVs are written. MEDIA_URL is intentionally never
 # wired into urls.py (no django.conf.urls.static.static() helper) - files are only

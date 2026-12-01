@@ -2,6 +2,46 @@
 
 Chronological log of completed work, newest first.
 
+## 2026-12-01 — Deployment prep (Render)
+- Discussed platform choice with the user: Render chosen over Fly.io/Railway for
+  free-tier outbound internet access (needed for the Claude API) and beginner-
+  friendly Django docs; PythonAnywhere ruled out (its free tier's outbound allowlist
+  doesn't include Anthropic's API). Ephemeral media storage on Render's free tier
+  was explicitly flagged and accepted (not silently assumed) before building anything
+- `config/settings/prod.py`: added `STATIC_ROOT`, `CSRF_TRUSTED_ORIGINS` (from env,
+  no default - a wrong default is worse than a required explicit setting), WhiteNoise
+  middleware inserted right after `SecurityMiddleware`, `STORAGES["staticfiles"]` set
+  to WhiteNoise's compressed manifest storage, `SECURE_PROXY_SSL_HEADER` (Render
+  terminates TLS at a proxy) + secure cookie flags
+- Installed and pinned `gunicorn`/`whitenoise` in `requirements/prod.txt`
+- Found and fixed a real bug while testing `collectstatic` against prod settings
+  (not assumed to work): `STATICFILES_DIRS` pointed at the whole `static/` tree,
+  sweeping up `static/src/input.css` (Tailwind's raw build input, containing
+  `@import "tailwindcss"`) into collectstatic, which WhiteNoise's CSS
+  post-processor misread as a broken file reference and crashed on. Fixed by
+  switching to prefixed-tuple `STATICFILES_DIRS` entries pointing only at
+  `static/css` and `static/js` - verified this preserves every existing
+  `{% static 'css/...' %}`/`{% static 'js/...' %}` template reference (dev server
+  re-tested, still 200 on both assets) and makes `collectstatic` succeed
+- Verified via web search (Render staff confirmation, not assumed) that Render's
+  native Python runtime includes Node.js - added `node -v && npm -v` as the first
+  build command step regardless, so a missing Node would fail fast and clearly
+  rather than deep in an `npm: not found` error
+- `render.yaml` blueprint: free web service + free Postgres, build command (install
+  deps, npm build, collectstatic, migrate), start command (`gunicorn`), env vars
+  wired including `DATABASE_URL` auto-linked from the database resource;
+  `CLAUDE_API_KEY` deliberately left unset with a comment, never auto-generated
+  or guessed
+- `README.md`: added a "Deployment (Render)" section with an exact step-by-step
+  runbook, plus honest notes on the free tier's ephemeral storage, sleep-on-idle,
+  and 90-day database expiry
+- Full suite re-confirmed after every settings change: 87/87 passing,
+  `manage.py check` clean
+- **Not done in this session, by necessity**: creating the actual Render account
+  and clicking deploy - that requires the user's own account and cannot be done
+  from this session. This task prepared the codebase; the user performs the
+  account-level steps using the README runbook
+
 ## 2026-12-01 — MVP Task 11: Final polish & documentation
 - Wrote `README.md`: overview, implemented vs. not-implemented features (explicit,
   honest split), tech stack with what was deliberately *not* used and why,

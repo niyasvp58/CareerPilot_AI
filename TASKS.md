@@ -101,6 +101,21 @@ changing calling code.
 Exit criteria: register → log in → add applications → upload a CV → run AI analysis →
 see saved results → log out, all through the UI, each step tested.
 
+- [x] Task 12 (deployment prep) — production settings (`config/settings/prod.py`:
+      `STATIC_ROOT`, `CSRF_TRUSTED_ORIGINS`, WhiteNoise middleware + manifest storage,
+      `SECURE_PROXY_SSL_HEADER`/secure cookies), `gunicorn`+`whitenoise` added to
+      `requirements/prod.txt`, fixed a real `STATICFILES_DIRS` bug where Tailwind's
+      raw build input was being swept into `collectstatic` and breaking WhiteNoise's
+      post-processor (switched to prefixed tuples, preserving existing template
+      `{% static %}` paths — verified both `collectstatic` and the dev server still
+      work), `render.yaml` blueprint for Render.com (free tier), README deployment
+      section with an exact runbook. Platform choice (Render) and the ephemeral-
+      media-storage trade-off were explicitly discussed and approved before building
+      anything. **Actual deployment (creating the Render account, clicking deploy)
+      is the user's own action — cannot be performed from this session.** —
+      **learning checkpoint: WSGI servers vs. dev server, static file serving in
+      production, ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS, build vs. start commands**
+
 ---
 
 ## Phase 0 — Foundations & Planning — COMPLETE

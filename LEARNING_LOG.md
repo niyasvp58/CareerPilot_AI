@@ -219,6 +219,22 @@ Concepts learned, in order, with the resource used. One entry per learning check
   `settings` fixture used to override Django settings per-test)
 - Studied on: 2026-12-01
 
+## WSGI servers, production static files, ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS
+- What: `manage.py runserver` is explicitly dev-only (single-threaded, not
+  hardened) - production needs a real WSGI server (`gunicorn`). With `DEBUG=False`,
+  Django refuses to serve static files itself; `whitenoise` lets the same web
+  process serve them efficiently instead of needing a separate static file host.
+  `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` must list your real production
+  domain, or Django rejects every request as a potential Host-header attack.
+  Hosts like Render terminate HTTPS at a proxy in front of your app, so Django
+  needs `SECURE_PROXY_SSL_HEADER` to know a request was actually HTTPS.
+- Why: these are the standard, necessary differences between "runs on my laptop"
+  and "runs on the internet" for any Django project - none of them are optional
+  once `DEBUG=False`.
+- Resource: https://docs.djangoproject.com/en/5.1/howto/deployment/ (deployment
+  checklist) + https://whitenoise.readthedocs.io/en/latest/django.html
+- Studied on: 2026-12-01
+
 <!-- Example entry format:
 ## Topic
 - What:
