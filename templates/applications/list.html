@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}My Applications{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+    <h2 class="text-xl font-bold text-slate-900">My Applications</h2>
+    <a href="{% url 'applications:create' %}"
+       class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+        + Add application
+    </a>
+</div>
+
+{% if applications %}
+<div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-200">
+    {% for application in applications %}
+    <div class="flex items-center justify-between px-4 py-3">
+        <div>
+            <a href="{% url 'applications:detail' application.pk %}"
+               class="font-medium text-slate-900 hover:underline">
+                {{ application.job_title }}
+            </a>
+            <p class="text-sm text-slate-500">{{ application.company }}</p>
+        </div>
+        {% include "applications/_status_badge.html" %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-slate-500">No applications yet. Add your first one.</p>
+{% endif %}
+{% endblock %}

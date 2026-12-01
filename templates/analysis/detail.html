@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}CV Analysis{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl space-y-6">
+    <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xl font-bold text-slate-900">
+                {{ analysis.cv.original_filename }} vs {{ analysis.application.job_title }}
+            </h2>
+            <span class="text-2xl font-bold text-slate-900">{{ analysis.match_score }}%</span>
+        </div>
+        <p class="text-sm text-slate-500">{{ analysis.application.company }} &middot; analyzed {{ analysis.created_at|date:"M d, Y" }}</p>
+    </div>
+
+    <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h3 class="font-medium text-slate-900 mb-2">Strengths</h3>
+        <ul class="list-disc list-inside text-slate-600 space-y-1">
+            {% for item in analysis.strengths %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+    </div>
+
+    <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h3 class="font-medium text-slate-900 mb-2">Missing skills</h3>
+        <ul class="list-disc list-inside text-slate-600 space-y-1">
+            {% for item in analysis.missing_skills %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+    </div>
+
+    <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h3 class="font-medium text-slate-900 mb-2">Relevant experience</h3>
+        <ul class="list-disc list-inside text-slate-600 space-y-1">
+            {% for item in analysis.relevant_experience %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+    </div>
+
+    <div class="bg-white rounded-lg border border-slate-200 p-6">
+        <h3 class="font-medium text-slate-900 mb-2">Suggestions</h3>
+        <ul class="list-disc list-inside text-slate-600 space-y-1">
+            {% for item in analysis.suggestions %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+    </div>
+
+    <a href="{% url 'analysis:list' %}" class="text-sm text-slate-500 hover:underline">← Back to my analyses</a>
+</div>
+{% endblock %}

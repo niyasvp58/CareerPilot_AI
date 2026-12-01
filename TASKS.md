@@ -3,42 +3,109 @@
 > We only detail the *current* phase here. Finished phases move their summary to
 > `PROGRESS.md`; this file resets to the next phase's task list when a phase completes.
 
-## Phase 0 — Foundations & Planning
+## MVP Scope (approved — supersedes the original 14-phase roadmap for now)
 
-Goal: a correctly structured, empty-but-working Django project, with tooling and docs in
-place, before any feature code is written.
+20–25 hour portfolio MVP. Kept apps: `accounts`, `applications` (merged Job+Application),
+`cv`, `ai_core`, `analysis`. Postponed (scaffolding kept, not deleted, not wired up):
+`jobs` (merged away), `analytics` (dashboard lives in `applications` instead),
+`interview_prep`, `rag`. Claude API starts mocked; real key swapped in later without
+changing calling code.
 
-- [x] 0.1 Define scope, architecture, roadmap (`PROJECT_PLAN.md`, `ARCHITECTURE.md`) — done
-- [x] 0.2 Confirm local toolchain (Python 3.13, PostgreSQL 16 running, Node 22, venv
-      created, `career_platform` DB created) — **learning checkpoint: Python virtual
-      environments** (see `LEARNING_LOG.md`)
-- [x] 0.3 Create Django project (`config` project) + apps skeleton (`accounts`, `jobs`,
-      `applications`, `cv`, `ai_core`, `analysis`, `interview_prep`, `analytics`, `core`)
-      with no models yet — **learning checkpoint: Django project vs. app** (see `LEARNING_LOG.md`)
-- [x] 0.4 Settings split (`base.py`/`dev.py`/`prod.py`) + `django-environ` for `.env`
-      handling — **learning checkpoint: 12-factor config / environment variables** (see `LEARNING_LOG.md`)
-- [x] 0.5 Connect PostgreSQL locally, confirm `manage.py migrate` runs clean
-- [x] 0.6 Base template + Tailwind CSS + HTMX wired in (home page with an HTMX button
-      that swaps in a server-rendered fragment) — **learning checkpoint: Tailwind build
-      step, HTMX core idea** (see `LEARNING_LOG.md`)
-- [x] 0.7 `requirements/base.txt` + `dev.txt` + `prod.txt`, `.gitignore`, `.env.example`,
-      commits made (local only — not pushed, per instruction)
-- [x] 0.8 `pytest` + `pytest-django` installed, two passing tests (home page, HTMX
-      fragment), confirmed via `pytest -q` — **learning checkpoint: why tests from day 1**
-      (see `LEARNING_LOG.md`; also see `BUG_LOG.md` for the CREATEDB permission fix)
-- [x] 0.9 Remaining docs scaffolded (`PROGRESS.md`, `LEARNING_LOG.md`, `BUG_LOG.md`)
+- [x] Task 1 — `Application` model (merged Job+Application), migration, admin
+      registration, 4 passing tests — **learning checkpoint: TextChoices, FK via
+      settings.AUTH_USER_MODEL, auto_now_add vs auto_now**
+- [x] Task 2 — Application CRUD views (list/create/detail/update/delete) + HTMX status
+      update, `apps/applications/forms.py` (ModelForm excludes `user` field), ownership
+      enforced via `get_object_or_404(Application, pk=pk, user=request.user)` on every
+      view, delete requires POST, 12 new tests (23/23 total) + live `curl` verification
+      against the running dev server with two real users — **learning checkpoint:
+      Django URL/view/form/template flow, HTMX partial swaps + CSRF header, IDOR
+      prevention via scoped queries**
+- [x] Task 3 — Registration (`RegistrationForm` from `UserCreationForm`, auto-login on
+      success), login (Django's `LoginView` + `EmailLoginForm`, redirects authenticated
+      users away), logout (Django's `LogoutView`, POST-only), `LOGIN_URL`/
+      `LOGIN_REDIRECT_URL`/`LOGOUT_REDIRECT_URL` wired in settings, nav updated in
+      `base.html`, 14 new tests (37/37 total) + live `curl` verification of the full
+      register→dashboard→logout→login flow — **learning checkpoint:
+      authenticate()/login()/logout(), UserCreationForm with a custom user model,
+      LogoutView POST-only requirement**
+- [x] Task 4 — Dashboard view (`applications:dashboard`) with per-status counts via
+      `values("status").annotate(Count("id"))` (one query, not 5), 5 most recent
+      applications, reuses `_status_badge.html`; `LOGIN_REDIRECT_URL` + register/login
+      success URLs updated to point here (4 existing tests' redirect assertions updated
+      accordingly, confirmed as the only ones affected); 9 new tests (42/42 total) +
+      live `curl` verification of stats updating in real time across 2 real users —
+      **learning checkpoint: QuerySet laziness, values()+annotate(Count()) for
+      grouped aggregation vs. per-row queries, template context**
+- [x] Task 5 — `CV` model (multiple per user, UUID-based storage path never derived
+      from the original filename), `CVUploadForm` (5MB limit + `%PDF-` magic-byte
+      check, not just extension), `apps/cv/services.py::extract_text_from_pdf`
+      (pypdf, never raises - returns SUCCESS/EMPTY/ENCRYPTED/ERROR), list/upload/
+      download/delete views all ownership-scoped via
+      `get_object_or_404(CV, pk=pk, user=request.user)`, `MEDIA_URL` configured but
+      never wired into `urls.py` (no public file path), 16 new tests (58/58 total) +
+      live `curl` verification of a real multipart PDF upload, extraction, download,
+      and cross-user 404 — **learning checkpoint: FileField/MEDIA_ROOT/MEDIA_URL,
+      content-based file validation vs. extension, pypdf text extraction, graceful
+      handling of encrypted/corrupt files**
+- [x] Task 6 — folded into Task 5 (text extraction was built together with upload,
+      since the view needs both to be useful)
+- [x] Task 7 — `apps/ai_core/client.py::ClaudeClient` (mock mode on by default via
+      `AI_MOCK_MODE` setting, real path uses the `anthropic` SDK with
+      ClaudeTimeoutError/ClaudeAPIError/ClaudeInvalidResponseError), `AIInteraction`
+      model (feature/status/token counts/error message), `services.py::
+      call_claude_and_log` logs every attempt on both success and failure, API key
+      read from `.env` only and never referenced by any template, 11 new tests
+      (69/69 total) — **learning checkpoint: API keys & env vars, service-layer
+      isolation of an external API, mocking at the SDK boundary with
+      unittest.mock.patch + override_settings**
+- [x] Task 8 — `CVAnalysis` model (cv/application/ai_interaction FKs + JSONField
+      results), `apps/analysis/services.py::get_or_create_analysis` (returns existing
+      result instead of re-calling Claude for the same cv+application pair),
+      prompt construction + JSON parsing/validation (missing field / wrong type /
+      out-of-range score all rejected), ownership re-verified server-side
+      (`get_object_or_404(..., user=request.user)`, never trusting submitted IDs),
+      `ClaudeClient` mock extended to echo back an `"Example shape:"` JSON sample so
+      the whole feature works end-to-end without a real key, 15 new tests (84/84
+      total) + live `curl` verification of the full upload→analyze→revisit→
+      cross-user-404 flow — **learning checkpoint: multi-FK relationships, prompt
+      engineering for structured output, validating untrusted JSON before saving**
+- [x] Task 9 — folded into Task 8 (run/list/detail views + templates built together,
+      since the service alone isn't demoable without them)
+- [x] Task 10 — Full project security/code review across accounts/applications/cv/
+      ai_core/analysis. Found solid: ownership checks consistent everywhere, all POST
+      forms have CSRF tokens, all destructive actions POST-only, file validation/
+      storage/download all correct, API key never reaches templates. Found and fixed
+      2 real issues: (1) race condition in `get_or_create_analysis` - added
+      `UniqueConstraint(user, cv, application)` on `CVAnalysis` + `IntegrityError`
+      handling so concurrent requests can't create duplicate analyses/API calls;
+      (2) `bool` passing Python's `isinstance(x, int)` check let a malformed
+      `{"match_score": true}` slip through - now explicitly rejected. 3 new tests
+      (87/87 total) — **learning checkpoint: TOCTOU race conditions, DB-level
+      constraints as the real guarantee vs. application-level checks, Python's
+      bool-is-a-subclass-of-int quirk**
+- [x] Task 11 — `README.md` written (overview, features vs. not-implemented, stack,
+      Mermaid ER diagram, setup/env-var/test instructions, mock-vs-real AI mode,
+      honest limitations/future-improvements); `ARCHITECTURE.md` restructured so
+      Section 1 matches the actual MVP implementation (original full-roadmap content
+      preserved as Section 5, clearly labeled "not yet built"); `PROJECT_PLAN.md`
+      given a status note pointing to `TASKS.md`'s MVP scope as current source of
+      truth; added `conftest.py` to stop test file uploads from polluting the real
+      `media/` directory (fixed a real ~90-file accumulation from past test runs,
+      confirmed root-caused and fixed, not just cleaned up once); verified `.env`
+      excluded + `.env.example` placeholder-only + `.gitignore` already correct;
+      confirmed `makemigrations --check` clean and all documented setup commands
+      actually run as written — **learning checkpoint: docs as a living artifact
+      that must track implementation, not just intent; Mermaid ER diagrams**
 
-**Phase 0 exit criteria: ALL MET**
-- `python manage.py runserver` shows a styled page using Tailwind+HTMX ✅ (verified live)
-- `pytest` passes (2/2) ✅
-- repo committed locally ✅ (not pushed — waiting for explicit go-ahead)
-- all Phase 0 docs exist ✅
+Exit criteria: register → log in → add applications → upload a CV → run AI analysis →
+see saved results → log out, all through the UI, each step tested.
 
 ---
 
-## Phase 1 — Auth & User Profiles (not started — detailed when we begin)
-Goal: custom `User` model (email-based), registration/login/logout, a `Profile` model
-(full name, target role, location, bio, links). Will be broken into tasks when we start.
+## Phase 0 — Foundations & Planning — COMPLETE
+(see `PROGRESS.md` for the full summary; all 9 tasks done, exit criteria met)
 
-Next phase after this: **Phase 1 — Auth & User Profiles** (not detailed yet — we break it
-down when we get there).
+## Original Phase 1 (Auth & User Profiles) — superseded by MVP scope above
+`accounts.User` (Task 1.1 there) is reused as-is. Registration/login/logout now tracked
+as MVP Task 3. The standalone `Profile` model is postponed (not in MVP scope).

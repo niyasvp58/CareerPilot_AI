@@ -1,0 +1,18 @@
+{% load static %}
+<span id="status-badge-{{ application.pk }}">
+    <select
+        name="status"
+        class="rounded-md border border-slate-300 text-sm px-2 py-1 bg-white"
+        hx-post="{% url 'applications:status_update' application.pk %}"
+        hx-trigger="change"
+        hx-target="#status-badge-{{ application.pk }}"
+        hx-swap="outerHTML"
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+    >
+        {% for value, label in application.Status.choices %}
+            <option value="{{ value }}" {% if value == application.status %}selected{% endif %}>
+                {{ label }}
+            </option>
+        {% endfor %}
+    </select>
+</span>

@@ -4,3 +4,5 @@ django-environ==0.14.0
 psycopg==3.3.9
 psycopg-binary==3.3.9
 sqlparse==0.6.1
+pypdf==7.2.0
+anthropic==2.14.0

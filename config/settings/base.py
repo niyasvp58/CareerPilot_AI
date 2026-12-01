@@ -72,6 +72,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+AUTH_USER_MODEL = "accounts.User"
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "applications:dashboard"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
 DATABASES = {
     "default": env.db("DATABASE_URL"),
 }
@@ -91,4 +97,20 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# MEDIA_ROOT is where uploaded CVs are written. MEDIA_URL is intentionally never
+# wired into urls.py (no django.conf.urls.static.static() helper) - files are only
+# ever served through the ownership-checked cv.views.cv_download view, never a
+# public, guessable path.
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = "/media/"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Claude API (apps.ai_core) ---
+# CLAUDE_API_KEY is read from the environment only - never hard-coded, never sent
+# to a template. AI_MOCK_MODE defaults to True so the app is fully usable and
+# testable with no real key; flip it to False in .env once a real key is added -
+# no calling code changes when that happens, only this setting.
+CLAUDE_API_KEY = env("CLAUDE_API_KEY", default="")
+CLAUDE_MODEL = env("CLAUDE_MODEL", default="claude-sonnet-4-5")
+AI_MOCK_MODE = env.bool("AI_MOCK_MODE", default=True)

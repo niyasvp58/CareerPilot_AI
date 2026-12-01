@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Upload CV{% endblock %}
+
+{% block content %}
+<h2 class="text-xl font-bold text-slate-900 mb-4">Upload a CV</h2>
+
+<form method="post" enctype="multipart/form-data"
+      class="bg-white rounded-lg border border-slate-200 p-6 space-y-4 max-w-xl">
+    {% csrf_token %}
+    <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">PDF file (max 5 MB)</label>
+        {{ form.file }}
+        {% if form.file.errors %}
+            <p class="text-sm text-red-600 mt-1">{{ form.file.errors|join:", " }}</p>
+        {% endif %}
+    </div>
+    <button type="submit"
+            class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+        Upload
+    </button>
+</form>
+{% endblock %}

@@ -1,5 +1,12 @@
 # PROJECT_PLAN.md — AI Career & Job Application Management Platform
 
+> **Status note (2026-12-01):** this document describes the original full 14-phase
+> roadmap from Phase 0 planning. Partway through, the scope was deliberately
+> narrowed to a focused 20–25 hour MVP — see `TASKS.md`'s "MVP Scope" section for
+> what was actually kept, merged, or postponed, and `README.md` for what's actually
+> built and working today. This document remains useful as the original vision and
+> rationale, but is no longer the current source of truth for scope.
+
 ## 1. What this is
 A platform where a user can:
 - manage their profile and CV(s)

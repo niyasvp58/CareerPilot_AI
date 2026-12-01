@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My CV Analyses{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+    <h2 class="text-xl font-bold text-slate-900">My CV Analyses</h2>
+    <a href="{% url 'analysis:run' %}"
+       class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+        + Run new analysis
+    </a>
+</div>
+
+{% if analyses %}
+<div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-200">
+    {% for analysis in analyses %}
+    <a href="{% url 'analysis:detail' analysis.pk %}"
+       class="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
+        <div>
+            <p class="font-medium text-slate-900">
+                {{ analysis.cv.original_filename }} vs {{ analysis.application.job_title }}
+            </p>
+            <p class="text-sm text-slate-500">
+                {{ analysis.application.company }} &middot; {{ analysis.created_at|date:"M d, Y" }}
+            </p>
+        </div>
+        <span class="text-lg font-bold text-slate-900">{{ analysis.match_score }}%</span>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-slate-500">No analyses yet.</p>
+{% endif %}
+{% endblock %}
