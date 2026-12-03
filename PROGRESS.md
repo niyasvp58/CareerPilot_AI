@@ -2,6 +2,31 @@
 
 Chronological log of completed work, newest first.
 
+## 2026-12-03 — Task 13: Password reset via email
+- Also fixed: `apps/core/views.py::home` no longer renders the old Phase 0 demo
+  page - redirects anonymous visitors to login and authenticated users straight
+  to the dashboard (2 tests updated, 1 removed demo-content assertion)
+- Chose SendGrid (user's preference) for production email; `EMAIL_BACKEND`
+  defaults to Django's console backend so dev/tests never need a real SendGrid
+  account - identical philosophy to `AI_MOCK_MODE`
+- `config/settings/base.py`: `EMAIL_BACKEND`/`EMAIL_HOST`/`EMAIL_PORT`/
+  `EMAIL_HOST_USER` (SendGrid's required literal `"apikey"`)/`EMAIL_HOST_PASSWORD`
+  (from `SENDGRID_API_KEY`)/`DEFAULT_FROM_EMAIL`
+- `apps/accounts/urls.py`: wired Django's built-in password-reset view chain with
+  our own Tailwind-styled templates (`password_reset.html`, `_done.html`,
+  `_confirm.html`, `_complete.html`, plus the email's subject/body templates)
+- Added "Forgot your password?" link to the login page
+- 6 new tests: reset email sent for an existing user, response identical whether
+  or not the email exists (no account enumeration - Django's own built-in
+  behavior, verified not just assumed), valid token lets you set a new password,
+  invalid token is rejected and the password stays unchanged - full suite 93/93
+  passing
+- Live-verified the entire flow with real `curl` requests: requested a reset →
+  read the real generated email (console backend) → followed its actual link →
+  set a new password → logged in with it successfully
+- `.env.example` and `README.md` updated (new env vars documented, password reset
+  moved from "limitations" to "implemented")
+
 ## 2026-12-01 — Deployment prep (Render)
 - Discussed platform choice with the user: Render chosen over Fly.io/Railway for
   free-tier outbound internet access (needed for the Claude API) and beginner-

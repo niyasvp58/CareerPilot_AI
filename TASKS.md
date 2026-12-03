@@ -116,6 +116,17 @@ see saved results → log out, all through the UI, each step tested.
       **learning checkpoint: WSGI servers vs. dev server, static file serving in
       production, ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS, build vs. start commands**
 
+- [x] Task 13 — Password reset via email. Django's built-in
+      `PasswordResetView`/`PasswordResetDoneView`/`PasswordResetConfirmView`/
+      `PasswordResetCompleteView` wired up with Tailwind-styled templates;
+      `EMAIL_BACKEND` defaults to the console backend (no real email, no SendGrid
+      account needed for dev/tests - same philosophy as `AI_MOCK_MODE`), SendGrid
+      SMTP used in production when `SENDGRID_API_KEY` is set; "Forgot your
+      password?" link added to the login page; 6 new tests (93/93 total) + a full
+      live `curl` run of request-reset-email → follow real link → set new password
+      → log in with it — **learning checkpoint: Django's built-in auth views,
+      SMTP vs. console email backends, one-time reset tokens**
+
 ---
 
 ## Phase 0 — Foundations & Planning — COMPLETE

@@ -74,6 +74,19 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 AUTH_USER_MODEL = "accounts.User"
 
+# Email (password reset). Defaults to printing emails to the console - no real
+# email sent, no SendGrid account needed for local dev/tests. In production,
+# set EMAIL_BACKEND to the SMTP backend and SENDGRID_API_KEY to send real
+# emails via SendGrid. "apikey" is SendGrid's required literal SMTP username
+# (not a placeholder to fill in) - the real secret is the password.
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", default="smtp.sendgrid.net")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="apikey")
+EMAIL_HOST_PASSWORD = env("SENDGRID_API_KEY", default="")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@careerpilot.example")
+
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "applications:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"

@@ -11,8 +11,9 @@ design that keeps external API integration isolated and swappable.
 
 ## Features (implemented)
 
-- **Authentication** — email + password registration, login, logout (custom
-  email-based `User` model, no `username` field)
+- **Authentication** — email + password registration, login, logout, and a full
+  email-based password reset flow (custom email-based `User` model, no
+  `username` field)
 - **Application tracking** — CRUD for job applications (company, title, description,
   date, status), with an HTMX-powered status dropdown that updates instantly with no
   page reload
@@ -227,6 +228,9 @@ cp .env.example .env
 | `AI_MOCK_MODE` | use the built-in mock instead of calling Claude | `True` (recommended until you have a key) |
 | `CLAUDE_API_KEY` | your Anthropic API key | leave unset while `AI_MOCK_MODE=True` |
 | `CLAUDE_MODEL` | which Claude model to call | `claude-sonnet-4-5` |
+| `EMAIL_BACKEND` | how password-reset emails are sent | unset = printed to console (dev); `django.core.mail.backends.smtp.EmailBackend` for real emails |
+| `SENDGRID_API_KEY` | SendGrid API key, used as the SMTP password | leave unset while using the console backend |
+| `DEFAULT_FROM_EMAIL` | "From" address on password-reset emails | `no-reply@careerpilot.example` |
 
 **Never commit `.env`** — it's gitignored. Only `.env.example` (placeholders only)
 is committed.
@@ -312,7 +316,8 @@ with a short delay), and the free database expires after 90 days.
   Celery/Redis background processing yet (deliberately deferred per
   `ARCHITECTURE.md`'s "add complexity only when it earns its place" rule — no real
   pain point has forced this yet).
-- No password reset / email verification flow.
+- No email verification on registration (password reset via email is implemented
+  - see "Features (implemented)" above).
 - No rate limiting on the AI analysis endpoint (a user could trigger many distinct
   CV/application pairs in quick succession; the uniqueness constraint only prevents
   *duplicate* analyses of the *same* pair, not high-frequency *different* ones).

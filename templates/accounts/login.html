@@ -29,5 +29,8 @@
         No account yet?
         <a href="{% url 'accounts:register' %}" class="text-slate-900 hover:underline">Register</a>
     </p>
+    <p class="text-sm text-slate-500 mt-2">
+        <a href="{% url 'accounts:password_reset' %}" class="text-slate-900 hover:underline">Forgot your password?</a>
+    </p>
 </div>
 {% endblock %}

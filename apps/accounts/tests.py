@@ -183,3 +183,78 @@ def test_applications_create_redirects_anonymous_to_login(client):
     response = client.get("/applications/new/")
     assert response.status_code == 302
     assert "/accounts/login/" in response.url
+
+
+# --- Password reset ---
+
+@pytest.mark.django_db
+def test_password_reset_page_loads(client):
+    response = client.get("/accounts/password-reset/")
+    assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_password_reset_sends_email_for_existing_user(client, mailoutbox):
+    User.objects.create_user(email="forgetful@example.com", password="oldpass123")
+    response = client.post("/accounts/password-reset/", {"email": "forgetful@example.com"})
+    assert response.status_code == 302
+    assert response.url == "/accounts/password-reset/done/"
+
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == ["forgetful@example.com"]
+    assert "/accounts/reset/" in mailoutbox[0].body
+
+
+@pytest.mark.django_db
+def test_password_reset_does_not_reveal_whether_email_exists(client, mailoutbox):
+    # Same response whether or not the email is registered - doesn't leak
+    # which emails have accounts.
+    response = client.post("/accounts/password-reset/", {"email": "nobody-at-all@example.com"})
+    assert response.status_code == 302
+    assert response.url == "/accounts/password-reset/done/"
+    assert len(mailoutbox) == 0  # no user to email, but response looks identical
+
+
+@pytest.mark.django_db
+def test_password_reset_confirm_with_valid_link_changes_password(client):
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    user = User.objects.create_user(email="resetme@example.com", password="oldpass123")
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+
+    # Django's PasswordResetConfirmView requires visiting the link once (GET)
+    # first, which swaps the token for a session-stored one-time-use token -
+    # this is Django's own protection against the token leaking via Referer
+    # headers/browser history.
+    initial_url = f"/accounts/reset/{uid}/{token}/"
+    get_response = client.get(initial_url, follow=True)
+    assert get_response.status_code == 200
+
+    post_response = client.post(get_response.redirect_chain[-1][0], {
+        "new_password1": "BrandNewPass456!",
+        "new_password2": "BrandNewPass456!",
+    })
+    assert post_response.status_code == 302
+    assert post_response.url == "/accounts/reset/done/"
+
+    user.refresh_from_db()
+    assert user.check_password("BrandNewPass456!")
+    assert not user.check_password("oldpass123")
+
+
+@pytest.mark.django_db
+def test_password_reset_confirm_with_invalid_token_rejected(client):
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    user = User.objects.create_user(email="resetme2@example.com", password="oldpass123")
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+
+    response = client.get(f"/accounts/reset/{uid}/not-a-real-token/", follow=True)
+    assert b"Link expired" in response.content
+
+    user.refresh_from_db()
+    assert user.check_password("oldpass123")  # unchanged

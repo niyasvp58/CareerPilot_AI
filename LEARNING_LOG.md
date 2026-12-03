@@ -235,6 +235,27 @@ Concepts learned, in order, with the resource used. One entry per learning check
   checklist) + https://whitenoise.readthedocs.io/en/latest/django.html
 - Studied on: 2026-12-01
 
+## Django's built-in auth views, SMTP vs. console email, one-time reset tokens
+- What: Django ships complete, already-secure views for the password-reset flow
+  (`PasswordResetView` and friends) - we only supply templates and an email
+  backend, never reimplement token generation or the "don't reveal whether an
+  email is registered" behavior. A "console" email backend prints emails to the
+  terminal instead of sending them - useful for dev/tests with zero real email
+  provider needed; a real SMTP backend (pointed at a provider like SendGrid)
+  sends real mail in production. The reset link encodes a one-time-use token
+  (`django.contrib.auth.tokens.default_token_generator`) tied to the user's
+  current password hash - using the link once invalidates it, since changing
+  the password changes the hash the token was built from.
+- Why: hand-rolling password reset (token generation, timing-safe lookups, not
+  leaking account existence) is exactly the kind of security-sensitive code
+  worth reusing from a framework instead of writing yourself; a swappable email
+  backend mirrors the same "mock in dev, real in prod via one setting" pattern
+  already used for the Claude API.
+- Resource: https://docs.djangoproject.com/en/5.1/topics/auth/default/#module-django.contrib.auth.views
+  (built-in auth views) + https://docs.djangoproject.com/en/5.1/topics/email/
+  (email backends)
+- Studied on: 2026-12-03
+
 <!-- Example entry format:
 ## Topic
 - What:
