@@ -1,9 +1,11 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
 
 def home(request):
-    return render(request, "core/home.html")
+    if request.user.is_authenticated:
+        return redirect("applications:dashboard")
+    return redirect("accounts:login")
 
 
 def ping(request):
