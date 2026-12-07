@@ -127,6 +127,47 @@ see saved results → log out, all through the UI, each step tested.
       → log in with it — **learning checkpoint: Django's built-in auth views,
       SMTP vs. console email backends, one-time reset tokens**
 
+- [x] Task 14 — Email OTP verification + Google OAuth login. **Part 1 (OTP):**
+      `EmailOTP` model (hashed codes, expiry, attempt/resend limits built in, no
+      new dependency), registration now creates an inactive user and requires
+      OTP verification before login works, new verify/resend views guarded by a
+      session key (can't be reached by direct URL access), 17 new tests.
+      **Part 2 (Google OAuth):** `django-allauth`, Google provider only - our own
+      login/register/password-reset views and templates are completely untouched;
+      custom `SocialAccountAdapter` only trusts Google's own verified-email flag,
+      links Google logins to an existing password account by email instead of
+      creating a duplicate, and activates a previously-OTP-unverified account on
+      link. 9 new tests (adapter-level, no network/real Google credentials
+      needed). Found and fixed 2 real bugs while testing: `auth_login()` needed
+      an explicit backend once a second AUTHENTICATION_BACKENDS was added;
+      Google's real cancellation response path called `reverse()` on a URL name
+      we hadn't wired, which would have crashed - fixed by including the 4
+      generic allauth urls needed for error handling (not its signup/connections
+      UI, which we still don't use). 118/118 tests passing, clean check, clean
+      migrations. **Not committed/pushed/deployed, per instruction.** —
+      **learning checkpoint: OAuth2 account-linking security decisions, trusting
+      only provider-verified identity claims, testing a third-party auth library
+      without real credentials**
+- [x] Task 14 follow-up — Security review fixes: (1) `User.save()` now
+      normalizes the full email to lowercase (previously only
+      `normalize_email()`'s domain-lowercasing applied, so e.g.
+      `Foo@x.com`/`foo@x.com` could both be created as separate rows -
+      confirmed live before fixing); `RegistrationForm.clean_email()` also
+      normalizes and explicitly checks for a case-insensitive duplicate,
+      giving a clean form error instead of a raw database crash.
+      (2) `CustomSocialAccountAdapter` now catches `MultipleObjectsReturned`
+      in both `pre_social_login` and a new `save_user` override - never
+      guesses which account to link, shows a generic message, logs the
+      conflict internally for manual review. (3) Added `save_user` handling
+      for the simultaneous-registration race (`IntegrityError`, wrapped in
+      `transaction.atomic()` so the lookup afterward doesn't fail against a
+      broken Postgres transaction) - links to the winning request's user
+      instead of crashing or duplicating. Scanned the real dev database for
+      existing case-insensitive duplicates: none found. 9 new tests
+      (127/127 total), live-verified mixed-case registration/login/password-
+      reset all still work correctly. No migration needed (no schema change).
+      **Not committed, pushed, or deployed.**
+
 ---
 
 ## Phase 0 — Foundations & Planning — COMPLETE

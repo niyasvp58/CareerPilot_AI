@@ -22,8 +22,28 @@ STORAGES = {
 
 # Render (and most PaaS hosts) terminate TLS at a proxy in front of the app;
 # without this, Django can't tell the original request was HTTPS and things
-# like CSRF/secure-cookie checks behave as if every request were plain HTTP.
+# like CSRF/secure-cookie checks (and the redirect below) behave as if every
+# request were plain HTTP. This MUST be set before SECURE_SSL_REDIRECT is
+# enabled, or Django would see every proxied request as "already HTTP" and
+# redirect it again - an infinite redirect loop.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Force HTTP -> HTTPS. Safe to enable now that SECURE_PROXY_SSL_HEADER above
+# lets Django correctly recognize a request that arrived as HTTPS at Render's
+# edge, even though it reaches this process as plain HTTP internally - without
+# that header, this setting would redirect every single request forever.
+SECURE_SSL_REDIRECT = True
+
+# HSTS tells browsers to refuse plain HTTP for this domain entirely, for the
+# given number of seconds, even if a user types "http://" by hand - but it's
+# effectively a one-way switch (browsers remember it, and it's very hard to
+# undo quickly if something's wrong). Starting cautiously at 1 hour, not
+# Django's full-year example value: once HTTPS has been confirmed solid in
+# production for a while, this can be safely raised (e.g. to 1 day, then
+# longer). Deliberately NOT enabling SECURE_HSTS_INCLUDE_SUBDOMAINS or
+# SECURE_HSTS_PRELOAD yet - both are much harder to reverse than this value.
+SECURE_HSTS_SECONDS = 3600
+
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 

@@ -2,6 +2,125 @@
 
 Chronological log of completed work, newest first.
 
+## 2026-12-07 — Task 14 follow-up: security review fixes (email normalization + safe failure)
+- **Root cause confirmed directly** (not assumed): Django's `normalize_email()` only
+  lowercases the domain part of an email, never the local part - tested live,
+  `User.objects.normalize_email('Foo@EXAMPLE.COM')` returns `'Foo@example.com'`, local
+  part untouched. Combined with Postgres's case-sensitive default unique index, this
+  meant `CaseTest@example.com` and `casetest@example.com` could both be registered as
+  separate `User` rows - reproduced directly before fixing (2 rows created)
+- `apps/accounts/models.py`: `User.save()` now lowercases `self.email` unconditionally
+  before every save - chosen over only fixing `UserManager.create_user` because the
+  registration view's actual code path (`form.save(commit=False)` + `user.save()`)
+  bypasses the manager entirely; `save()` is the one place every creation path
+  (manager, form, admin, future code) funnels through. `UserManager.create_user` also
+  explicitly normalizes for clarity, even though `save()` would catch it regardless
+- `apps/accounts/forms.py`: `RegistrationForm.clean_email()` normalizes the submitted
+  address and explicitly checks `User.objects.filter(email__iexact=...).exists()`
+  before save - needed because Django's default ModelForm uniqueness check does an
+  exact-match query and would NOT have caught a same-email-different-case duplicate on
+  its own, leaving it to surface as a raw, un-user-friendly `IntegrityError` instead
+- `apps/accounts/adapters.py`:
+  - `pre_social_login` now catches `User.MultipleObjectsReturned` from the
+    `email__iexact` lookup - never guesses which account to link; logs the conflict
+    internally (`logger.error`, no secrets/internal details) and shows the user a
+    generic "account conflict, contact support" message
+  - New `save_user` override handles the registration-race case: if two simultaneous
+    first-time Google logins for the same brand-new email both pass
+    `pre_social_login`'s "nothing exists yet" check, the second one's `user.save()`
+    hits the email uniqueness constraint - caught, wrapped in `transaction.atomic()`
+    (needed: without it, the follow-up lookup query fails against Postgres's broken-
+    transaction state after a caught `IntegrityError`, confirmed by a real test
+    failure before adding this), and links to the winning request's user instead of
+    crashing or duplicating. If *that* lookup is itself ambiguous (the race and a
+    legacy case-duplicate colliding), fails safely the same way as above
+- **Inspected the actual dev database for existing case-insensitive duplicates**
+  (read-only query, `Lower('email')` grouped with `Count`): **none found**. This
+  check is safe to re-run anytime against any database (including the one that would
+  eventually be used in production) without modifying anything - documented in case
+  it's needed later
+- 9 new tests: model/manager normalize correctly, registration via the view bypasses
+  the manager but still normalizes (proving the real fix point), a mixed-case
+  duplicate registration gets a clean form error, existing accounts/passwords
+  unaffected, `pre_social_login` and `save_user` both fail safely (not guess, not
+  crash, not leak internals) on ambiguous accounts and on the registration race -
+  full suite 127/127 passing, `manage.py check` clean, no migration needed (no schema
+  change, pure Python behavior)
+- Live-verified again end-to-end: registered with a mixed-case email → confirmed
+  stored lowercase → logged out → password reset still generates a real link
+  correctly
+- **Not committed, pushed, or deployed** - held per explicit instruction
+
+## 2026-12-07 — Task 14 Part 2: Google OAuth via django-allauth
+- Installed `django-allauth` + `requests`, wired only its `sites`/`socialaccount`/
+  Google-provider pieces - never `allauth.urls` (which would have collided with our
+  own `/accounts/login/`, `/accounts/register/`, etc.)
+- Google provider urls mounted at `/accounts/google/...` (own prefix, no collision);
+  also had to include `allauth.socialaccount.urls` (mounted separately at
+  `/accounts/social/`) purely for 2 named URLs its own error-handling code calls
+  `reverse()` on internally - found this by reading allauth's source, not by luck
+- `apps/accounts/adapters.py::CustomSocialAccountAdapter.pre_social_login`: the one
+  place all account-linking decisions are made -
+  (1) rejects any Google email not marked verified by Google itself,
+  (2) if an existing user has that email, links the Google identity to it instead
+  of creating a duplicate (`sociallogin.connect`), and activates it if it was still
+  pending OTP verification (Google's own verified email is treated as equally
+  strong proof of ownership),
+  (3) if no existing user, does nothing and lets allauth's normal new-user flow
+  proceed (already gives Google-only accounts an unusable password automatically)
+- "Continue with Google" button added to login/register templates (plain `<a>` to
+  the `google_login` URL name - no new JS, no React)
+- Found and fixed 2 real bugs during testing (not just added tests around them):
+  1. `auth_login()` in the OTP-verify view started raising `ValueError` once a
+     second `AUTHENTICATION_BACKENDS` entry was configured - needed an explicit
+     `backend=` argument since this is always a normal password-account login,
+     never a social one
+  2. Google's real "user cancelled" callback (`?error=access_denied`) maps to a
+     code path that calls `reverse("socialaccount_login_cancelled")` - a URL name
+     that didn't exist yet in our urlconf and would have raised `NoReverseMatch`
+     (crashed) on a genuine cancellation. Fixed by including allauth's socialaccount
+     urls (just the 4 generic error/signup/connections paths, not wired to
+     anything we actually use for signup/connections)
+- 9 new tests, all exercising `CustomSocialAccountAdapter.pre_social_login`
+  directly (unverified email rejected, no candidate email rejected, brand-new
+  Google user not blocked, existing active user linked not duplicated, existing
+  inactive user activated on link, already-linked account left alone) plus
+  template/URL wiring checks - no real Google credentials needed to run any of
+  them. A "full pipeline through allauth's complete_social_login()" test was
+  attempted but dropped: it required reproducing allauth's internal multi-stage
+  login controller state, which needs a real HTTP response cycle, not a bare
+  request object - decided this would be testing allauth's own framework
+  internals rather than our code, and the adapter-level tests already directly
+  cover every security decision we actually wrote
+- `.env.example` and `README.md` updated (Google Cloud Console setup steps,
+  redirect URI requirement, account-linking behavior explained)
+- Full suite: 118/118 passing (109 before this + 9 new), `manage.py check` clean,
+  no missing migrations
+- **Not committed, pushed, or deployed** - held per explicit instruction
+
+## 2026-12-07 — Task 14 Part 1: Email OTP verification
+- `EmailOTP` model (`apps/accounts/models.py`): hashed codes (never plaintext),
+  5-minute expiry, max 5 verification attempts (locks out further tries, even the
+  correct code, once exceeded), max 5 resends with a 60-second cooldown between
+  them, invalidates any previous unused OTP when a new one is issued - all
+  enforced in the model/service layer directly, no new dependency
+- Registration now creates the `User` with `is_active=False` and emails an OTP
+  instead of logging the user straight in; login works again only after OTP
+  verification sets `is_active=True` - reuses Django's own `is_active` check
+  rather than inventing a separate "email_verified" flag, so unverified accounts
+  are blocked by Django's existing login machinery itself, not a new permission
+  check that could be bypassed
+- New verify/resend views guarded by a session key set only at registration time
+  - there is no URL parameter carrying a user id, so the verify page can't be
+    reached by guessing a URL
+- 17 new tests (model behavior, service behavior, full view flow) + 1 existing
+  test updated (registration no longer auto-logs-in) - full suite 109/109 passing
+- Live-verified the entire flow with real `curl` requests: registered a real
+  account → read the real generated OTP email (console backend) → wrong code
+  correctly rejected → correct code activated the account and logged it in →
+  confirmed an unverified account genuinely cannot log in even with the right
+  password
+
 ## 2026-12-03 — Task 13: Password reset via email
 - Also fixed: `apps/core/views.py::home` no longer renders the old Phase 0 demo
   page - redirects anonymous visitors to login and authenticated users straight

@@ -30,6 +30,15 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # django-allauth: only its "sites" + "socialaccount" + google provider
+    # pieces are used - we keep our own login/register/password-reset views
+    # and templates untouched; allauth only handles the Google OAuth redirect/
+    # callback and account-linking logic (see apps/accounts/adapters.py).
+    "django.contrib.sites",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     # project apps
     "apps.accounts",
     "apps.jobs",
@@ -50,7 +59,39 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",  # required by django-allauth
 ]
+
+SITE_ID = 1
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",  # our normal email/password login
+    "allauth.account.auth_backends.AuthenticationBackend",  # needed for social login
+]
+
+# Our User model has no username field at all - tell allauth that explicitly,
+# and override its login/signup field defaults (which otherwise assume a
+# "username" field exists) to use only email instead.
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_UNIQUE_EMAIL = True
+# We never use allauth's own login/signup/email-confirmation views or emails -
+# only its Google OAuth redirect/callback and account-linking machinery.
+ACCOUNT_EMAIL_VERIFICATION = "none"
+
+SOCIALACCOUNT_ADAPTER = "apps.accounts.adapters.CustomSocialAccountAdapter"
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "APP": {
+            "client_id": env("GOOGLE_OAUTH_CLIENT_ID", default=""),
+            "secret": env("GOOGLE_OAUTH_CLIENT_SECRET", default=""),
+            "key": "",
+        },
+        "SCOPE": ["profile", "email"],
+        "AUTH_PARAMS": {"access_type": "online"},
+    }
+}
 
 ROOT_URLCONF = "config.urls"
 
@@ -85,6 +126,18 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="apikey")
 EMAIL_HOST_PASSWORD = env("SENDGRID_API_KEY", default="")
+# Without a timeout, a hung/slow SMTP connection would block the web request
+# that triggered it (OTP/password-reset emails are sent synchronously,
+# in-request) indefinitely. 10s is enough for a normal SMTP handshake and
+# short enough not to tie up a request for long if SendGrid is unreachable.
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
+# IMPORTANT, not enforceable in code: setting SENDGRID_API_KEY alone does
+# NOT make email delivery work. SendGrid will also reject/bounce mail unless
+# DEFAULT_FROM_EMAIL below is an address that has completed SendGrid's own
+# Single Sender Verification (or belongs to a domain that's completed full
+# Domain Authentication) in the SendGrid dashboard - this is an account-level
+# setup step outside Django entirely. The API key itself also needs at least
+# "Mail Send" permission when created in SendGrid.
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@careerpilot.example")
 
 LOGIN_URL = "accounts:login"

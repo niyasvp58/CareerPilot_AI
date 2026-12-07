@@ -256,6 +256,48 @@ Concepts learned, in order, with the resource used. One entry per learning check
   (email backends)
 - Studied on: 2026-12-03
 
+## OAuth2 account linking, trusting only provider-verified identity, testing a 3rd-party auth lib
+- What: when a user logs in via a social provider (Google), the provider hands
+  back identity claims including an `email_verified` flag - this is the only
+  thing safe to trust for deciding "does this match an existing account," since
+  an *unverified* email claim is not real proof anyone owns that address.
+  "Account linking" means connecting a new login method (Google) to an existing
+  user record instead of creating a second user with the same email - the
+  decision of *when* to link vs. reject vs. create new is the actual
+  security-sensitive logic in any social-login feature, not the OAuth protocol
+  mechanics themselves (which a library like django-allauth already handles).
+  Testing a library like this without real provider credentials means calling
+  its own internal extension points (here, our adapter's `pre_social_login`)
+  directly with hand-built data, rather than trying to simulate the entire
+  network round-trip to Google.
+- Why: this is the standard, safe way to add social login to an existing
+  password-based auth system without either creating duplicate accounts or
+  letting an attacker claim someone else's account via an unverified email.
+- Resource: https://docs.allauth.org/en/latest/socialaccount/providers/google.html
+  + https://docs.allauth.org/en/latest/socialaccount/advanced.html (adapter hooks)
+- Studied on: 2026-12-07
+
+## Email normalization gaps, PostgreSQL transaction state after a caught error
+- What: Django's `normalize_email()` only lowercases the domain half of an email
+  address, not the local part - a subtlety easy to miss, since the name suggests it
+  fully normalizes. Combined with a plain (case-sensitive) unique index, this allows
+  silent "duplicate" accounts that differ only by letter case. Separately: once
+  PostgreSQL hits an error inside a transaction, that whole transaction is marked
+  broken and refuses further queries until a rollback - so catching an `IntegrityError`
+  in Python and then immediately running another query in the same `except` block
+  will itself fail, unless the risky operation was wrapped in its own
+  `transaction.atomic()` block (a "savepoint"), which only rolls back that inner
+  piece on failure.
+- Why: "normalize" functions should never be trusted to do more than their
+  documentation literally says: Django's docs do describe this domain-only behavior,
+  but it's the kind of detail that only becomes obvious when you test it directly.
+  The transaction-state issue is the standard reason real-world code that
+  intentionally catches `IntegrityError` almost always wraps the risky call in
+  `transaction.atomic()` first.
+- Resource: https://docs.djangoproject.com/en/5.1/ref/models/fields/#django.db.models.EmailField
+  (see `normalize_email` behavior notes) + https://docs.djangoproject.com/en/5.1/topics/db/transactions/#django.db.transaction.atomic
+- Studied on: 2026-12-07
+
 <!-- Example entry format:
 ## Topic
 - What:

@@ -38,3 +38,33 @@ services:
       # CLAUDE_API_KEY intentionally left unset here - add it manually in the
       # Render dashboard (Environment tab) if/when you have a real key, and
       # flip AI_MOCK_MODE to "False" alongside it. Never commit a real key.
+
+      # --- Google OAuth ("Continue with Google") ---
+      # Both are declared here (as placeholder keys only, no values) so Render
+      # shows them as empty fields ready to fill in on the dashboard, instead
+      # of being entirely invisible until someone reads the README. Treated
+      # as credentials: `sync: false` means Render never stores or displays
+      # a value for these from this file - you must type the real ones into
+      # the dashboard's Environment tab yourself; they are never written to
+      # git. Google login will not work until both are set there.
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+
+      # --- Email (OTP + password reset) via SendGrid SMTP ---
+      # EMAIL_BACKEND is not a secret - safe to commit a real value, and
+      # setting it here (rather than leaving the console-backend default)
+      # is what actually switches production over to sending real email,
+      # once SENDGRID_API_KEY is also set below.
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: SENDGRID_API_KEY
+        sync: false
+      # NOT a secret, but still requires manual attention: SendGrid will
+      # reject/bounce mail sent from an address that hasn't completed
+      # SendGrid's Single Sender Verification (or Domain Authentication) in
+      # the SendGrid dashboard - a real API key alone does not make delivery
+      # work. Replace this placeholder with your actual verified address.
+      - key: DEFAULT_FROM_EMAIL
+        value: no-reply@careerpilot.example

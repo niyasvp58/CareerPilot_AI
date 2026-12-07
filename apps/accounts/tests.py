@@ -1,6 +1,9 @@
+import re
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.db.utils import IntegrityError
+from django.utils import timezone
 
 User = get_user_model()
 
@@ -49,20 +52,26 @@ def test_registration_page_loads(client):
 
 
 @pytest.mark.django_db
-def test_register_creates_user_and_logs_in(client):
+def test_register_creates_inactive_user_and_redirects_to_otp(client, mailoutbox):
     response = client.post("/accounts/register/", {
         "email": "newuser@example.com",
         "password1": "StrongPass123!",
         "password2": "StrongPass123!",
     })
     assert response.status_code == 302
-    assert response.url == "/applications/dashboard/"
+    assert response.url == "/accounts/verify-otp/"
+
     user = User.objects.get(email="newuser@example.com")
     assert user.check_password("StrongPass123!")
+    assert user.is_active is False  # not usable until OTP-verified
 
-    # session should now be authenticated
+    # not logged in yet
     protected = client.get("/applications/")
-    assert protected.status_code == 200
+    assert protected.status_code == 302
+
+    # a verification email was sent
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == ["newuser@example.com"]
 
 
 @pytest.mark.django_db
@@ -86,6 +95,64 @@ def test_register_rejects_duplicate_email(client):
     })
     assert response.status_code == 200
     assert User.objects.filter(email="exists@example.com").count() == 1
+
+
+# --- Email normalization / case-insensitive duplicate prevention ---
+
+@pytest.mark.django_db
+def test_user_save_lowercases_email():
+    user = User.objects.create_user(email="MixedCase@Example.COM", password="pass12345")
+    assert user.email == "mixedcase@example.com"
+
+
+@pytest.mark.django_db
+def test_model_level_save_lowercases_email_even_bypassing_manager():
+    # Mirrors how the registration VIEW actually creates users: via
+    # form.save(commit=False) + user.save() - never through
+    # UserManager.create_user at all. This proves the real safety net
+    # (User.save()) works even when the manager is bypassed entirely.
+    user = User(email="Bypassed@EXAMPLE.com")
+    user.set_password("pass12345")
+    user.save()
+    user.refresh_from_db()
+    assert user.email == "bypassed@example.com"
+
+
+@pytest.mark.django_db
+def test_registration_normalizes_submitted_email_casing(client):
+    response = client.post("/accounts/register/", {
+        "email": "NewUser@EXAMPLE.com",
+        "password1": "StrongPass123!",
+        "password2": "StrongPass123!",
+    })
+    assert response.status_code == 302
+    assert User.objects.filter(email="newuser@example.com").exists()
+    assert not User.objects.filter(email="NewUser@EXAMPLE.com").exists()
+
+
+@pytest.mark.django_db
+def test_registration_rejects_case_insensitive_duplicate(client):
+    User.objects.create_user(email="duplicate@example.com", password="pass12345")
+    response = client.post("/accounts/register/", {
+        "email": "DUPLICATE@EXAMPLE.com",
+        "password1": "AnotherPass123!",
+        "password2": "AnotherPass123!",
+    })
+    assert response.status_code == 200  # redisplays form with a clean error, no 500/crash
+    assert b"already exists" in response.content.lower()
+    assert User.objects.filter(email__iexact="duplicate@example.com").count() == 1
+
+
+@pytest.mark.django_db
+def test_existing_users_and_passwords_unaffected_by_normalization_fix():
+    # An account created before this fix existed would already have been
+    # stored lowercase too (create_user already normalized the domain and,
+    # after this fix, the whole address) - this test just confirms a
+    # perfectly ordinary account still behaves normally: login works, the
+    # password is intact. Nothing about this fix touches existing rows.
+    user = User.objects.create_user(email="untouched@example.com", password="RealPass123!")
+    assert user.check_password("RealPass123!")
+    assert User.objects.get(pk=user.pk).email == "untouched@example.com"
 
 
 @pytest.mark.django_db
@@ -258,3 +325,198 @@ def test_password_reset_confirm_with_invalid_token_rejected(client):
 
     user.refresh_from_db()
     assert user.check_password("oldpass123")  # unchanged
+
+
+# --- EmailOTP model ---
+
+from apps.accounts.models import EmailOTP  # noqa: E402
+from apps.accounts.otp_service import (  # noqa: E402
+    ResendCooldownError,
+    ResendLimitExceeded,
+    resend_registration_otp,
+    send_registration_otp,
+    verify_registration_otp,
+)
+
+
+@pytest.fixture
+def inactive_user(db):
+    return User.objects.create_user(
+        email="pending@example.com", password="pass12345", is_active=False
+    )
+
+
+@pytest.mark.django_db
+def test_otp_code_is_six_digits_and_not_stored_in_plain_text(inactive_user):
+    otp, code = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    assert len(code) == 6
+    assert code.isdigit()
+    assert otp.hashed_code != code
+
+
+@pytest.mark.django_db
+def test_otp_correct_code_verifies_once_then_rejects_reuse(inactive_user):
+    otp, code = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    assert otp.verify(code) is True
+    assert otp.verify(code) is False  # already used
+
+
+@pytest.mark.django_db
+def test_otp_wrong_code_is_rejected_and_counted(inactive_user):
+    otp, code = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    assert otp.verify("000000") is False
+    otp.refresh_from_db()
+    assert otp.attempts == 1
+    assert otp.is_used is False
+
+
+@pytest.mark.django_db
+def test_otp_locks_out_after_max_attempts(inactive_user):
+    otp, code = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    for _ in range(EmailOTP.MAX_ATTEMPTS):
+        otp.verify("000000")
+    assert otp.is_locked is True
+    # even the correct code is now rejected - prevents unlimited brute force
+    assert otp.verify(code) is False
+
+
+@pytest.mark.django_db
+def test_otp_expired_code_is_rejected(inactive_user):
+    otp, code = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    otp.expires_at = timezone.now() - timezone.timedelta(seconds=1)
+    otp.save(update_fields=["expires_at"])
+    assert otp.verify(code) is False
+
+
+@pytest.mark.django_db
+def test_issuing_new_otp_invalidates_previous_unused_one(inactive_user):
+    otp1, code1 = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    otp2, code2 = EmailOTP.issue(inactive_user, EmailOTP.Purpose.REGISTRATION)
+    otp1.refresh_from_db()
+    assert otp1.is_used is True
+    assert otp1.verify(code1) is False
+    assert otp2.verify(code2) is True
+
+
+# --- otp_service ---
+
+@pytest.mark.django_db
+def test_send_registration_otp_emails_the_code(inactive_user, mailoutbox):
+    send_registration_otp(inactive_user)
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == [inactive_user.email]
+
+
+@pytest.mark.django_db
+def test_verify_registration_otp_activates_user(inactive_user, mailoutbox):
+    otp = send_registration_otp(inactive_user)
+    code = re.search(r"\d{6}", mailoutbox[0].body).group()
+
+    assert verify_registration_otp(inactive_user, code) is True
+    inactive_user.refresh_from_db()
+    assert inactive_user.is_active is True
+
+
+@pytest.mark.django_db
+def test_verify_registration_otp_with_wrong_code_does_not_activate(inactive_user):
+    send_registration_otp(inactive_user)
+    assert verify_registration_otp(inactive_user, "000000") is False
+    inactive_user.refresh_from_db()
+    assert inactive_user.is_active is False
+
+
+@pytest.mark.django_db
+def test_resend_otp_respects_cooldown(inactive_user):
+    send_registration_otp(inactive_user)
+    with pytest.raises(ResendCooldownError):
+        resend_registration_otp(inactive_user)
+
+
+@pytest.mark.django_db
+def test_resend_otp_enforces_max_resends(inactive_user):
+    otp = send_registration_otp(inactive_user)
+    for i in range(EmailOTP.MAX_RESENDS):
+        otp.created_at = timezone.now() - timezone.timedelta(seconds=EmailOTP.RESEND_COOLDOWN_SECONDS + 1)
+        otp.save(update_fields=["created_at"])
+        otp = resend_registration_otp(inactive_user)
+    otp.created_at = timezone.now() - timezone.timedelta(seconds=EmailOTP.RESEND_COOLDOWN_SECONDS + 1)
+    otp.save(update_fields=["created_at"])
+    with pytest.raises(ResendLimitExceeded):
+        resend_registration_otp(inactive_user)
+
+
+# --- OTP views ---
+
+@pytest.mark.django_db
+def test_verify_otp_page_requires_pending_registration_session(client):
+    # Directly visiting the verify page without having just registered
+    # (no session key set) redirects away rather than showing a form.
+    response = client.get("/accounts/verify-otp/")
+    assert response.status_code == 302
+    assert response.url == "/accounts/register/"
+
+
+@pytest.mark.django_db
+def test_full_registration_and_verification_flow_logs_user_in(client, mailoutbox):
+    client.post("/accounts/register/", {
+        "email": "flowtest@example.com",
+        "password1": "StrongPass123!",
+        "password2": "StrongPass123!",
+    })
+    code = re.search(r"\d{6}", mailoutbox[0].body).group()
+
+    response = client.post("/accounts/verify-otp/", {"code": code})
+    assert response.status_code == 302
+    assert response.url == "/applications/dashboard/"
+
+    # now logged in
+    dashboard = client.get("/applications/dashboard/")
+    assert dashboard.status_code == 200
+
+    user = User.objects.get(email="flowtest@example.com")
+    assert user.is_active is True
+
+
+@pytest.mark.django_db
+def test_verify_otp_view_rejects_wrong_code(client, mailoutbox):
+    client.post("/accounts/register/", {
+        "email": "wrongcode@example.com",
+        "password1": "StrongPass123!",
+        "password2": "StrongPass123!",
+    })
+    response = client.post("/accounts/verify-otp/", {"code": "000000"})
+    assert response.status_code == 200  # redisplays form with an error
+    assert b"incorrect" in response.content.lower()
+
+    user = User.objects.get(email="wrongcode@example.com")
+    assert user.is_active is False
+
+
+@pytest.mark.django_db
+def test_resend_otp_view_sends_another_email(client, mailoutbox):
+    client.post("/accounts/register/", {
+        "email": "resendtest@example.com",
+        "password1": "StrongPass123!",
+        "password2": "StrongPass123!",
+    })
+    assert len(mailoutbox) == 1
+
+    user = User.objects.get(email="resendtest@example.com")
+    otp = EmailOTP.objects.get(user=user, is_used=False)
+    otp.created_at = timezone.now() - timezone.timedelta(seconds=EmailOTP.RESEND_COOLDOWN_SECONDS + 1)
+    otp.save(update_fields=["created_at"])
+
+    response = client.post("/accounts/resend-otp/")
+    assert response.status_code == 200
+    assert len(mailoutbox) == 2
+
+
+@pytest.mark.django_db
+def test_inactive_user_cannot_log_in_with_correct_password(client, inactive_user):
+    response = client.post("/accounts/login/", {
+        "username": inactive_user.email,
+        "password": "pass12345",
+    })
+    assert response.status_code == 200  # redisplays form, not logged in
+    protected = client.get("/applications/")
+    assert protected.status_code == 302  # still not authenticated

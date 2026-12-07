@@ -11,9 +11,10 @@ design that keeps external API integration isolated and swappable.
 
 ## Features (implemented)
 
-- **Authentication** — email + password registration, login, logout, and a full
-  email-based password reset flow (custom email-based `User` model, no
-  `username` field)
+- **Authentication** — email + password registration (with 6-digit email OTP
+  verification before the account can log in), login, logout, a full email-based
+  password reset flow, and "Continue with Google" OAuth login (custom
+  email-based `User` model, no `username` field)
 - **Application tracking** — CRUD for job applications (company, title, description,
   date, status), with an HTMX-powered status dropdown that updates instantly with no
   page reload
@@ -230,7 +231,9 @@ cp .env.example .env
 | `CLAUDE_MODEL` | which Claude model to call | `claude-sonnet-4-5` |
 | `EMAIL_BACKEND` | how password-reset emails are sent | unset = printed to console (dev); `django.core.mail.backends.smtp.EmailBackend` for real emails |
 | `SENDGRID_API_KEY` | SendGrid API key, used as the SMTP password | leave unset while using the console backend |
-| `DEFAULT_FROM_EMAIL` | "From" address on password-reset emails | `no-reply@careerpilot.example` |
+| `DEFAULT_FROM_EMAIL` | "From" address on password-reset/OTP emails | `no-reply@careerpilot.example` |
+| `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth 2.0 client ID | leave unset to disable Google login |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth 2.0 client secret | leave unset to disable Google login |
 
 **Never commit `.env`** — it's gitignored. Only `.env.example` (placeholders only)
 is committed.
@@ -282,6 +285,37 @@ has been exercised with mocked `anthropic.Anthropic` calls at the unit-test leve
 tested against the live Claude API with a real key, since this project was built
 and verified entirely in mock mode. Treat the real-API path as implemented and
 unit-tested, not yet integration-tested against the live service.
+
+## Authentication setup: email OTP and Google OAuth
+
+**Email OTP (registration verification)** — works out of the box in dev/tests: a
+6-digit code is printed to the console (same `EMAIL_BACKEND` setting as password
+reset, see above) instead of being emailed for real. No extra setup needed unless
+you want real emails in production (see the password-reset SendGrid instructions
+above — the same email settings cover both features).
+
+**Google OAuth ("Continue with Google")** — requires a real Google Cloud project,
+even for local development, since Google needs to know your redirect URL in advance:
+1. Go to [Google Cloud Console](https://console.cloud.google.com) → create a project
+   (or use an existing one) → **APIs & Services → Credentials**
+2. Create an **OAuth 2.0 Client ID**, application type **Web application**
+3. Under **Authorized redirect URIs**, add:
+   - `http://127.0.0.1:8000/accounts/google/login/callback/` (local dev)
+   - `https://<your-render-url>/accounts/google/login/callback/` (production)
+4. Copy the generated **Client ID** and **Client Secret** into `.env`:
+   ```
+   GOOGLE_OAUTH_CLIENT_ID=your-client-id
+   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
+   ```
+5. No code changes needed — `config/settings/base.py` reads these directly. The
+   "Continue with Google" button is visible on login/register even without these
+   set; clicking it will just fail until real credentials are added.
+
+**Account linking behavior** (`apps/accounts/adapters.py`): if someone logs in with
+Google using an email that already has a password-based account, that Google
+identity is linked to the *existing* account — never a second, duplicate user.
+Only an email Google itself marks as verified is trusted for this; an unverified
+Google email is rejected outright, redirected back to login with an error message.
 
 ## Deployment (Render)
 
