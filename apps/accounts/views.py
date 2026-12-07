@@ -1,11 +1,18 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth import login as auth_login
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 
-from .forms import EmailLoginForm, OTPVerifyForm, RegistrationForm
+from .forms import (
+    EmailLoginForm,
+    OTPVerifyForm,
+    PasswordResetDeliveryError,
+    RegistrationForm,
+    SafePasswordResetForm,
+)
 from .otp_service import (
+    OTPEmailDeliveryError,
     ResendCooldownError,
     ResendLimitExceeded,
     resend_registration_otp,
@@ -26,18 +33,28 @@ def register(request):
     if request.user.is_authenticated:
         return redirect("applications:dashboard")
 
+    error = None
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
             user.is_active = False  # blocked from logging in until OTP-verified
             user.save()
-            send_registration_otp(user)
-            request.session[PENDING_VERIFICATION_SESSION_KEY] = user.pk
-            return redirect("accounts:verify_otp")
+            try:
+                send_registration_otp(user)
+            except OTPEmailDeliveryError as exc:
+                # Nothing was delivered, so don't leave a half-registered
+                # account sitting around with no way to ever receive a code -
+                # roll back and let the user try again cleanly, with a clear
+                # (not falsely-successful) message.
+                user.delete()
+                error = str(exc)
+            else:
+                request.session[PENDING_VERIFICATION_SESSION_KEY] = user.pk
+                return redirect("accounts:verify_otp")
     else:
         form = RegistrationForm()
-    return render(request, "accounts/register.html", {"form": form})
+    return render(request, "accounts/register.html", {"form": form, "error": error})
 
 
 def verify_otp(request):
@@ -93,7 +110,7 @@ def resend_otp(request):
     try:
         resend_registration_otp(user)
         message = "A new code has been sent to your email."
-    except (ResendCooldownError, ResendLimitExceeded) as exc:
+    except (ResendCooldownError, ResendLimitExceeded, OTPEmailDeliveryError) as exc:
         message = str(exc)
 
     return render(
@@ -109,3 +126,22 @@ class EmailLoginView(LoginView):
 
     def get_success_url(self):
         return reverse_lazy("applications:dashboard")
+
+
+class EmailPasswordResetView(PasswordResetView):
+    """
+    Same as Django's built-in PasswordResetView, except a non-user-specific
+    delivery failure (see SafePasswordResetForm) re-renders this same form
+    with a clear error instead of redirecting to the "check your email"
+    page - which would otherwise falsely claim something was sent.
+    """
+
+    form_class = SafePasswordResetForm
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except PasswordResetDeliveryError as exc:
+            return self.render_to_response(
+                self.get_context_data(form=form, error=str(exc))
+            )

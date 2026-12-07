@@ -159,6 +159,31 @@ def test_google_login_url_resolves(client):
     assert response.status_code == 200
 
 
+@pytest.mark.django_db
+def test_google_confirmation_page_uses_our_own_styled_template(client):
+    response = client.get("/accounts/google/login/")
+    assert response.status_code == 200
+    # Proves our templates/socialaccount/login.html (which extends our own
+    # base.html) is being used instead of allauth's bare default template -
+    # our nav/branding text only appears if the real base.html was rendered.
+    assert b"AI Career" in response.content
+    assert b"Continue" in response.content
+    assert b'method="post"' in response.content
+
+
+@pytest.mark.django_db
+def test_google_confirmation_page_continue_button_still_redirects_to_google(client):
+    get_response = client.get("/accounts/google/login/")
+    import re as _re
+    csrf = _re.search(
+        rb'csrfmiddlewaretoken" value="([^"]+)"', get_response.content
+    ).group(1).decode()
+
+    post_response = client.post("/accounts/google/login/", {"csrfmiddlewaretoken": csrf})
+    assert post_response.status_code == 302
+    assert post_response.url.startswith("https://accounts.google.com/")
+
+
 # --- MultipleObjectsReturned / race-condition handling ---
 
 def _make_case_duplicate_pair(email_a, email_b):

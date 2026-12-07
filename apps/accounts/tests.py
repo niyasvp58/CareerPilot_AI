@@ -520,3 +520,162 @@ def test_inactive_user_cannot_log_in_with_correct_password(client, inactive_user
     assert response.status_code == 200  # redisplays form, not logged in
     protected = client.get("/applications/")
     assert protected.status_code == 302  # still not authenticated
+
+
+# --- Email failure handling (OTP) ---
+
+from unittest.mock import patch  # noqa: E402
+
+from apps.accounts.otp_service import OTPEmailDeliveryError  # noqa: E402
+
+
+@pytest.mark.django_db
+def test_registration_rolls_back_user_if_otp_email_fails(client):
+    with patch("apps.accounts.otp_service.send_mail", side_effect=OSError("smtp down")):
+        response = client.post("/accounts/register/", {
+            "email": "emailwillfail@example.com",
+            "password1": "StrongPass123!",
+            "password2": "StrongPass123!",
+        })
+    assert response.status_code == 200  # redisplays the form, no redirect
+    assert b"try again shortly" in response.content
+    # no orphaned/half-registered account left behind
+    assert not User.objects.filter(email="emailwillfail@example.com").exists()
+
+
+@pytest.mark.django_db
+def test_registration_does_not_falsely_claim_success_on_email_failure(client):
+    with patch("apps.accounts.otp_service.send_mail", side_effect=OSError("smtp down")):
+        response = client.post("/accounts/register/", {
+            "email": "nofalseclaim@example.com",
+            "password1": "StrongPass123!",
+            "password2": "StrongPass123!",
+        })
+    # never redirected to the verify-otp page, which would imply a code was sent
+    assert response.status_code == 200
+    assert response.wsgi_request.path == "/accounts/register/"
+
+
+@pytest.mark.django_db
+def test_resend_otp_shows_error_without_claiming_success_on_email_failure(client):
+    client.post("/accounts/register/", {
+        "email": "resendwillfail@example.com",
+        "password1": "StrongPass123!",
+        "password2": "StrongPass123!",
+    })
+    user = User.objects.get(email="resendwillfail@example.com")
+    otp = EmailOTP.objects.get(user=user, is_used=False)
+    otp.created_at = timezone.now() - timezone.timedelta(seconds=EmailOTP.RESEND_COOLDOWN_SECONDS + 1)
+    otp.save(update_fields=["created_at"])
+
+    with patch("apps.accounts.otp_service.send_mail", side_effect=OSError("smtp down")):
+        response = client.post("/accounts/resend-otp/")
+
+    assert response.status_code == 200
+    assert b"try again shortly" in response.content
+    assert b"new code has been sent" not in response.content.lower()
+
+
+@pytest.mark.django_db
+def test_otp_email_failure_is_logged_without_exposing_the_code(client, caplog):
+    import logging
+    caplog.set_level(logging.ERROR, logger="apps.accounts.otp_service")
+
+    with patch("apps.accounts.otp_service.send_mail", side_effect=OSError("smtp down")):
+        client.post("/accounts/register/", {
+            "email": "loggingcheck@example.com",
+            "password1": "StrongPass123!",
+            "password2": "StrongPass123!",
+        })
+
+    assert len(caplog.records) == 1
+    log_text = caplog.records[0].getMessage()
+    assert "smtp down" in log_text  # the technical exception is logged
+    assert "loggingcheck@example.com" not in log_text  # but not the user's email
+    # and definitely never a 6-digit code anywhere in the log line
+    assert not re.search(r"\b\d{6}\b", log_text)
+
+
+@pytest.mark.django_db
+def test_otp_security_controls_unaffected_by_email_error_handling(client):
+    # Expiry, attempts, and resend limits still work exactly as before -
+    # this change only adds a new failure path, it doesn't touch any of
+    # the existing EmailOTP security logic.
+    client.post("/accounts/register/", {
+        "email": "stillsecure@example.com",
+        "password1": "StrongPass123!",
+        "password2": "StrongPass123!",
+    })
+    user = User.objects.get(email="stillsecure@example.com")
+    otp = EmailOTP.objects.get(user=user, is_used=False)
+
+    for _ in range(EmailOTP.MAX_ATTEMPTS):
+        client.post("/accounts/verify-otp/", {"code": "000000"})
+    otp.refresh_from_db()
+    assert otp.is_locked is True
+    user.refresh_from_db()
+    assert user.is_active is False
+
+
+# --- Email failure handling (password reset) ---
+
+from apps.accounts.forms import PasswordResetDeliveryError  # noqa: E402
+
+
+@pytest.mark.django_db
+def test_password_reset_shows_error_when_site_lookup_fails(client, settings):
+    User.objects.create_user(email="resetsitefail@example.com", password="pass12345")
+    settings.SITE_ID = 999999  # no matching Site row - simulates a real config issue
+
+    response = client.post("/accounts/password-reset/", {"email": "resetsitefail@example.com"})
+
+    assert response.status_code == 200  # redisplays the form, NOT the "check your email" page
+    assert b"try again shortly" in response.content
+
+
+@pytest.mark.django_db
+def test_password_reset_site_failure_does_not_reveal_account_existence(client, settings):
+    # The same failure must occur identically whether or not the submitted
+    # email matches a real account - otherwise this fix would itself become
+    # an account-enumeration side channel.
+    User.objects.create_user(email="realaccount@example.com", password="pass12345")
+    settings.SITE_ID = 999999
+
+    resp_real = client.post("/accounts/password-reset/", {"email": "realaccount@example.com"})
+    resp_fake = client.post("/accounts/password-reset/", {"email": "doesnotexist@example.com"})
+
+    assert resp_real.status_code == resp_fake.status_code == 200
+    assert b"try again shortly" in resp_real.content
+    assert b"try again shortly" in resp_fake.content
+
+
+@pytest.mark.django_db
+def test_password_reset_per_recipient_smtp_failure_still_shows_success_page(client, mailoutbox):
+    """
+    Deliberately NOT changed by this fix: Django's own PasswordResetForm
+    already catches a per-recipient SMTP failure internally and still shows
+    the normal "check your email" page - changing this would create a real
+    account-enumeration side channel (an attacker could tell a real account
+    from a fake one by whether an error appears). We only fixed the
+    non-user-specific failure path (Site lookup) above.
+    """
+    User.objects.create_user(email="smtpfailstillok@example.com", password="pass12345")
+
+    with patch(
+        "django.core.mail.message.EmailMessage.send",
+        side_effect=OSError("smtp down"),
+    ):
+        response = client.post("/accounts/password-reset/", {"email": "smtpfailstillok@example.com"})
+
+    assert response.status_code == 302
+    assert response.url == "/accounts/password-reset/done/"
+    assert len(mailoutbox) == 0  # nothing actually delivered, but the page looks identical to success
+
+
+@pytest.mark.django_db
+def test_password_reset_still_works_normally_after_fix(client, mailoutbox):
+    User.objects.create_user(email="stillworks@example.com", password="pass12345")
+    response = client.post("/accounts/password-reset/", {"email": "stillworks@example.com"})
+    assert response.status_code == 302
+    assert response.url == "/accounts/password-reset/done/"
+    assert len(mailoutbox) == 1

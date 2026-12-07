@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Sign in with Google{% endblock %}
+
+{% block content %}
+<div class="max-w-sm mx-auto bg-white rounded-lg border border-slate-200 p-6">
+    {% if process == "connect" %}
+        <h2 class="text-xl font-bold text-slate-900 mb-2">Connect {{ provider.name }}</h2>
+        <p class="text-sm text-slate-500 mb-4">
+            You are about to connect a new third-party account from {{ provider.name }}.
+        </p>
+    {% else %}
+        <h2 class="text-xl font-bold text-slate-900 mb-2">Sign in with {{ provider.name }}</h2>
+        <p class="text-sm text-slate-500 mb-4">
+            You are about to sign in using a third-party account from {{ provider.name }}.
+        </p>
+    {% endif %}
+
+    {# Django-allauth itself requires this to be a POST, not a plain link -
+       clicking "Continue" is what actually starts the OAuth redirect to
+       Google. We don't change that behavior here, only its appearance. #}
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        <button type="submit"
+                class="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
+            Continue
+        </button>
+    </form>
+    <p class="text-sm text-slate-500 mt-4">
+        <a href="{% url 'accounts:login' %}" class="text-slate-900 hover:underline">Cancel</a>
+    </p>
+</div>
+{% endblock %}
