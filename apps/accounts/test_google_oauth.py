@@ -6,15 +6,19 @@ so calling it directly here with a hand-built SocialLogin exercises our real
 adapter logic end-to-end without any network mocking.
 """
 
+from unittest.mock import patch
+
 import pytest
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.models import SocialAccount, SocialLogin
+from django.contrib import messages as django_messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.middleware import AuthenticationMiddleware
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.middleware import MessageMiddleware
 from django.contrib.sessions.middleware import SessionMiddleware
+from django.db import IntegrityError
 from django.test import RequestFactory
 
 from .adapters import CustomSocialAccountAdapter
@@ -277,3 +281,102 @@ def test_save_user_race_with_ambiguous_existing_accounts_fails_safely():
 
     with pytest.raises(ImmediateHttpResponse):
         adapter.save_user(request, sociallogin)
+
+
+# --- pre_social_login's own connect() race handling (existing-user linking) ---
+#
+# "Successful existing-user linking" (the no-race path through this same
+# try/except) is already covered by test_existing_active_user_is_linked_not_
+# duplicated above - re-run as part of the full suite below, it confirms the
+# new try/except wrapping didn't change that behavior.
+
+@pytest.mark.django_db
+def test_pre_social_login_connect_race_same_user_is_treated_as_harmless():
+    """
+    Two near-simultaneous Google logins for the same already-registered
+    user: by the time this adapter call's connect() tries to INSERT, another
+    concurrent request has already linked this exact (provider, uid) to
+    this same user. This is a real PostgreSQL unique-violation (no
+    mocking) - must not crash, must not duplicate the row.
+    """
+    existing = User.objects.create_user(email="samerace@example.com", password="pass12345")
+    SocialAccount.objects.create(
+        user=existing, provider="google", uid="race-uid-same", extra_data={}
+    )  # the "other" concurrent request's already-committed row
+
+    request = _make_request()
+    sociallogin = _make_sociallogin("samerace@example.com", verified=True, uid="race-uid-same")
+    adapter = CustomSocialAccountAdapter()
+
+    adapter.pre_social_login(request, sociallogin)  # must not raise
+
+    assert SocialAccount.objects.filter(provider="google", uid="race-uid-same").count() == 1
+    assert sociallogin.account.user_id == existing.pk
+    assert User.objects.filter(email="samerace@example.com").count() == 1
+
+
+@pytest.mark.django_db
+def test_pre_social_login_connect_race_different_user_is_rejected_safely():
+    """
+    This exact Google account (provider, uid) is already linked to a
+    DIFFERENT user than the one this login attempt resolved to by email.
+    Must never silently link or authenticate as the wrong account, and
+    must never leak the other user's identity in the message shown.
+    """
+    existing = User.objects.create_user(email="victim@example.com", password="pass12345")
+    other_user = User.objects.create_user(email="other@example.com", password="pass12345")
+    SocialAccount.objects.create(
+        user=other_user, provider="google", uid="race-uid-diff", extra_data={}
+    )
+
+    request = _make_request()
+    sociallogin = _make_sociallogin("victim@example.com", verified=True, uid="race-uid-diff")
+    adapter = CustomSocialAccountAdapter()
+
+    with pytest.raises(ImmediateHttpResponse):
+        adapter.pre_social_login(request, sociallogin)
+
+    # Never linked/authenticated as the wrong account - the existing link
+    # to other_user is untouched, and victim gained no Google link at all.
+    assert SocialAccount.objects.filter(provider="google", uid="race-uid-diff").count() == 1
+    assert (
+        SocialAccount.objects.get(provider="google", uid="race-uid-diff").user_id
+        == other_user.pk
+    )
+    assert not SocialAccount.objects.filter(user=existing, provider="google").exists()
+
+    stored_messages = [m.message for m in django_messages.get_messages(request)]
+    assert len(stored_messages) == 1
+    assert "different" in stored_messages[0].lower()
+    # Never leaks the other user's email, pk, or internal details.
+    assert "other@example.com" not in stored_messages[0]
+    assert str(other_user.pk) not in stored_messages[0]
+    assert "MultipleObjectsReturned" not in stored_messages[0]
+
+
+@pytest.mark.django_db
+def test_pre_social_login_unrelated_integrity_error_is_not_swallowed():
+    """
+    Strengthened requirement: finding a matching SocialAccount for the same
+    user must NOT by itself be treated as proof the IntegrityError was the
+    (provider, uid) race. Here a matching SocialAccount for the SAME user
+    already exists, but the IntegrityError raised is a different, unrelated
+    one (no PostgreSQL diagnostics pointing at that constraint) - it must
+    propagate, not be swallowed as if it were the known-safe race.
+    """
+    existing = User.objects.create_user(email="unrelated@example.com", password="pass12345")
+    SocialAccount.objects.create(
+        user=existing, provider="google", uid="unrelated-uid", extra_data={}
+    )
+
+    request = _make_request()
+    sociallogin = _make_sociallogin("unrelated@example.com", verified=True, uid="unrelated-uid")
+    adapter = CustomSocialAccountAdapter()
+
+    with patch.object(
+        sociallogin,
+        "connect",
+        side_effect=IntegrityError("some unrelated constraint violation"),
+    ):
+        with pytest.raises(IntegrityError):
+            adapter.pre_social_login(request, sociallogin)
