@@ -15,9 +15,11 @@
         </p>
     {% endif %}
 
-    {# Django-allauth itself requires this to be a POST, not a plain link -
-       clicking "Continue" is what actually starts the OAuth redirect to
-       Google. We don't change that behavior here, only its appearance. #}
+    {% comment %}
+    Django-allauth itself requires this to be a POST, not a plain link -
+    clicking "Continue" is what actually starts the OAuth redirect to
+    Google. We don't change that behavior here, only its appearance.
+    {% endcomment %}
     <form method="post" class="space-y-4">
         {% csrf_token %}
         <button type="submit"
