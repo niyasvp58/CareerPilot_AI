@@ -679,3 +679,93 @@ def test_password_reset_still_works_normally_after_fix(client, mailoutbox):
     assert response.status_code == 302
     assert response.url == "/accounts/password-reset/done/"
     assert len(mailoutbox) == 1
+
+
+# --- SendGridAPIEmailBackend (HTTPS API instead of SMTP) ---
+
+from unittest.mock import MagicMock  # noqa: E402
+
+from django.core.mail import EmailMessage  # noqa: E402
+
+from apps.accounts.email_backends import SendGridAPIEmailBackend  # noqa: E402
+
+
+def _make_message(**kwargs):
+    defaults = {
+        "subject": "Test subject",
+        "body": "Test body",
+        "from_email": "no-reply@careerpilot.example",
+        "to": ["someone@example.com"],
+    }
+    defaults.update(kwargs)
+    return EmailMessage(**defaults)
+
+
+def test_sendgrid_backend_sends_via_https_api_not_smtp(settings):
+    settings.SENDGRID_API_KEY = "fake-key-for-test"
+    backend = SendGridAPIEmailBackend()
+
+    with patch("apps.accounts.email_backends.requests.post") as mock_post:
+        mock_post.return_value = MagicMock(status_code=202)
+        sent = backend.send_messages([_make_message()])
+
+    assert sent == 1
+    mock_post.assert_called_once()
+    call = mock_post.call_args
+    assert call.args[0] == "https://api.sendgrid.com/v3/mail/send"
+    assert call.kwargs["json"]["subject"] == "Test subject"
+    assert call.kwargs["json"]["personalizations"][0]["to"] == [{"email": "someone@example.com"}]
+    assert call.kwargs["headers"]["Authorization"] == "Bearer fake-key-for-test"
+    assert call.kwargs["timeout"] == settings.EMAIL_TIMEOUT
+
+
+def test_sendgrid_backend_raises_on_http_failure_so_existing_handling_catches_it(settings):
+    """
+    A real SendGrid API failure (bad key, rejected sender, etc.) must raise
+    a normal exception - this is exactly what makes the existing
+    OTPEmailDeliveryError / PasswordResetDeliveryError handling (which
+    wraps "except Exception") work correctly with this backend, unlike the
+    SMTP hang this backend replaces.
+    """
+    import requests
+
+    settings.SENDGRID_API_KEY = "fake-key-for-test"
+    backend = SendGridAPIEmailBackend()
+
+    response = MagicMock(status_code=401)
+    response.raise_for_status.side_effect = requests.HTTPError("401 Unauthorized")
+
+    with patch("apps.accounts.email_backends.requests.post", return_value=response):
+        with pytest.raises(requests.HTTPError):
+            backend.send_messages([_make_message()])
+
+
+def test_sendgrid_backend_fail_silently_suppresses_the_exception(settings):
+    import requests
+
+    settings.SENDGRID_API_KEY = "fake-key-for-test"
+    backend = SendGridAPIEmailBackend(fail_silently=True)
+
+    response = MagicMock(status_code=401)
+    response.raise_for_status.side_effect = requests.HTTPError("401 Unauthorized")
+
+    with patch("apps.accounts.email_backends.requests.post", return_value=response):
+        sent = backend.send_messages([_make_message()])
+
+    assert sent == 0
+
+
+def test_sendgrid_backend_never_logs_the_api_key(settings, caplog):
+    import requests
+
+    settings.SENDGRID_API_KEY = "super-secret-key-value"
+    backend = SendGridAPIEmailBackend()
+
+    response = MagicMock(status_code=401)
+    response.raise_for_status.side_effect = requests.HTTPError("401 Unauthorized")
+
+    with patch("apps.accounts.email_backends.requests.post", return_value=response):
+        with pytest.raises(requests.HTTPError):
+            backend.send_messages([_make_message()])
+
+    assert "super-secret-key-value" not in caplog.text

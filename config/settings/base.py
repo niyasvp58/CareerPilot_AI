@@ -117,19 +117,22 @@ AUTH_USER_MODEL = "accounts.User"
 
 # Email (password reset). Defaults to printing emails to the console - no real
 # email sent, no SendGrid account needed for local dev/tests. In production,
-# set EMAIL_BACKEND to the SMTP backend and SENDGRID_API_KEY to send real
-# emails via SendGrid. "apikey" is SendGrid's required literal SMTP username
-# (not a placeholder to fill in) - the real secret is the password.
+# set EMAIL_BACKEND to apps.accounts.email_backends.SendGridAPIEmailBackend
+# and SENDGRID_API_KEY to send real emails via SendGrid's HTTPS API.
+#
+# This uses SendGrid's HTTPS Web API (port 443), not SMTP (port 587): Render's
+# free plan blocks outbound SMTP ports entirely, which made the SMTP backend
+# hang until Gunicorn's worker timeout killed the request with SystemExit -
+# an exception type that bypasses every try/except Exception in the call
+# stack, including Django's own and ours (see BUG_LOG.md). HTTPS isn't
+# blocked, and a real failure over HTTPS raises a normal exception that the
+# existing error handling in forms.py/otp_service.py already catches.
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
-EMAIL_HOST = env("EMAIL_HOST", default="smtp.sendgrid.net")
-EMAIL_PORT = env.int("EMAIL_PORT", default=587)
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="apikey")
-EMAIL_HOST_PASSWORD = env("SENDGRID_API_KEY", default="")
-# Without a timeout, a hung/slow SMTP connection would block the web request
-# that triggered it (OTP/password-reset emails are sent synchronously,
-# in-request) indefinitely. 10s is enough for a normal SMTP handshake and
-# short enough not to tie up a request for long if SendGrid is unreachable.
+SENDGRID_API_KEY = env("SENDGRID_API_KEY", default="")
+# Without a timeout, a hung/slow request would block the web request that
+# triggered it (OTP/password-reset emails are sent synchronously, in-request)
+# indefinitely. 10s is enough for a normal API call and short enough not to
+# tie up a request for long if SendGrid is unreachable.
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
 # IMPORTANT, not enforceable in code: setting SENDGRID_API_KEY alone does
 # NOT make email delivery work. SendGrid will also reject/bounce mail unless

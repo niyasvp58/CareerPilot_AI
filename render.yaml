@@ -52,13 +52,16 @@ services:
       - key: GOOGLE_OAUTH_CLIENT_SECRET
         sync: false
 
-      # --- Email (OTP + password reset) via SendGrid SMTP ---
+      # --- Email (OTP + password reset) via SendGrid's HTTPS API ---
       # EMAIL_BACKEND is not a secret - safe to commit a real value, and
       # setting it here (rather than leaving the console-backend default)
       # is what actually switches production over to sending real email,
-      # once SENDGRID_API_KEY is also set below.
+      # once SENDGRID_API_KEY is also set below. Uses SendGrid's HTTPS API
+      # (port 443), not SMTP (port 587) - Render's free plan blocks outbound
+      # SMTP ports entirely, which caused password-reset/OTP emails to hang
+      # and 500 instead of failing cleanly (see BUG_LOG.md).
       - key: EMAIL_BACKEND
-        value: django.core.mail.backends.smtp.EmailBackend
+        value: apps.accounts.email_backends.SendGridAPIEmailBackend
       - key: SENDGRID_API_KEY
         sync: false
       # NOT a secret, but still requires manual attention: SendGrid will

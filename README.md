@@ -229,8 +229,8 @@ cp .env.example .env
 | `AI_MOCK_MODE` | use the built-in mock instead of calling Claude | `True` (recommended until you have a key) |
 | `CLAUDE_API_KEY` | your Anthropic API key | leave unset while `AI_MOCK_MODE=True` |
 | `CLAUDE_MODEL` | which Claude model to call | `claude-sonnet-4-5` |
-| `EMAIL_BACKEND` | how password-reset emails are sent | unset = printed to console (dev); `django.core.mail.backends.smtp.EmailBackend` for real emails |
-| `SENDGRID_API_KEY` | SendGrid API key, used as the SMTP password | leave unset while using the console backend |
+| `EMAIL_BACKEND` | how password-reset emails are sent | unset = printed to console (dev); `apps.accounts.email_backends.SendGridAPIEmailBackend` for real emails |
+| `SENDGRID_API_KEY` | SendGrid API key, sent as a bearer token to SendGrid's HTTPS API (not an SMTP password - SMTP isn't used) | leave unset while using the console backend |
 | `DEFAULT_FROM_EMAIL` | "From" address on password-reset/OTP emails | `no-reply@careerpilot.example` |
 | `GOOGLE_OAUTH_CLIENT_ID` | Google OAuth 2.0 client ID | leave unset to disable Google login |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth 2.0 client secret | leave unset to disable Google login |
