@@ -7,4 +7,6 @@ sqlparse==0.6.1
 pypdf==7.2.0
 anthropic==2.14.0
 django-allauth==65.23.1
+PyJWT==2.15.1
+cryptography==51.0.1
 requests==2.34.2
