@@ -64,6 +64,14 @@ MIDDLEWARE = [
 
 SITE_ID = 1
 
+# Used only by the accounts.0003_set_site_domain data migration, to keep the
+# Sites-framework row (consumed by get_current_site() for password-reset
+# links) in sync with the actual deployed host. Read from env like
+# ALLOWED_HOSTS, so dev needs no .env entry (falls back to the local
+# runserver address) and production sets it explicitly in render.yaml - no
+# hardcoded production hostname in code.
+SITE_DOMAIN = env.str("SITE_DOMAIN", default="localhost:8000")
+
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",  # our normal email/password login
     "allauth.account.auth_backends.AuthenticationBackend",  # needed for social login

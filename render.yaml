@@ -27,6 +27,8 @@ services:
         value: careerpilot-ai-m4d2.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
         value: https://careerpilot-ai-m4d2.onrender.com
+      - key: SITE_DOMAIN
+        value: careerpilot-ai-m4d2.onrender.com
       - key: AI_MOCK_MODE
         value: "True"
       - key: CLAUDE_MODEL

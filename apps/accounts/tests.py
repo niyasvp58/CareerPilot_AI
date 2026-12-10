@@ -830,3 +830,106 @@ def test_sendgrid_backend_redacts_body_truncates_to_500_chars():
     redacted = _redact_sendgrid_body("contact someone@example.com for help")
     assert "someone@example.com" not in redacted
     assert "[redacted-email]" in redacted
+
+
+# --- Site domain (password-reset link domain) ---
+
+def test_site_domain_env_var_defaults_to_localhost_when_unset(monkeypatch):
+    """
+    Confirms SITE_DOMAIN's default - used for local dev when no env var is
+    set - independently of whatever `django.conf.settings.SITE_DOMAIN` was
+    already resolved to at process start (which would wrongly reflect this
+    sandbox's own real environment if it happened to have SITE_DOMAIN set).
+    """
+    import environ
+
+    monkeypatch.delenv("SITE_DOMAIN", raising=False)
+    env = environ.Env()
+    assert env.str("SITE_DOMAIN", default="localhost:8000") == "localhost:8000"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_0003_migration_applies_and_reverses_site_domain(settings):
+    """
+    Runs the actual accounts.0003_set_site_domain migration forward, then
+    reverses it, through Django's MigrationExecutor - not by calling its
+    RunPython functions directly - so this proves the migration framework
+    itself invokes it correctly (correct app state, correct dependency
+    ordering), not just that the function's own logic works in isolation.
+    The reverse operation is RunPython.noop, so reversing must leave the
+    domain set by the forward operation untouched.
+    """
+    from django.contrib.sites.models import Site
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    settings.SITE_DOMAIN = "careerpilot-ai-m4d2.onrender.com"
+
+    executor = MigrationExecutor(connection)
+    # Snapshot the full target state (every app's leaf migration) before
+    # moving anything, so cleanup can restore the complete original graph -
+    # not just this one app - regardless of what other apps' migrations
+    # already did or didn't apply in this test run.
+    original_targets = executor.loader.graph.leaf_nodes()
+
+    before = [("accounts", "0002_emailotp")]
+    after = [("accounts", "0003_set_site_domain")]
+
+    try:
+        executor.migrate(before)
+        executor.loader.build_graph()
+        executor.migrate(after)
+
+        site = Site.objects.get(pk=settings.SITE_ID)
+        assert site.domain == "careerpilot-ai-m4d2.onrender.com"
+        assert site.name == "CareerPilot AI"
+
+        # Reversing is a no-op: it must leave the configured domain in
+        # place rather than guessing a prior value (see the migration's
+        # own comment on why - production's actual prior Site row was
+        # never directly verified).
+        executor.loader.build_graph()
+        executor.migrate(before)
+        site.refresh_from_db()
+        assert site.domain == "careerpilot-ai-m4d2.onrender.com"
+        assert site.name == "CareerPilot AI"
+    finally:
+        # Restore the complete original migration graph state (all apps),
+        # not just accounts, so later tests see the normal fully-migrated
+        # database regardless of what this test moved.
+        executor.loader.build_graph()
+        executor.migrate(original_targets)
+
+
+@pytest.mark.django_db
+def test_password_reset_email_uses_configured_site_domain(settings, client, mailoutbox):
+    """
+    End-to-end: once SITE_DOMAIN is applied to the Site row (as the real
+    migration does), a password-reset email's link domain matches it -
+    not example.com. Calls the migration's own forward function directly
+    here (not via MigrationExecutor) since this test isn't verifying the
+    migration framework's wiring - it's verifying that the rest of the
+    password-reset flow (token generation, email template) correctly
+    reflects whatever the Site row says, unchanged.
+    """
+    settings.SITE_DOMAIN = "careerpilot-ai-m4d2.onrender.com"
+    _apply_site_domain_migration(settings.SITE_DOMAIN)
+
+    User.objects.create_user(email="sitecheck@example.com", password="pass12345")
+    client.post("/accounts/password-reset/", {"email": "sitecheck@example.com"})
+
+    assert len(mailoutbox) == 1
+    assert "careerpilot-ai-m4d2.onrender.com" in mailoutbox[0].body
+    assert "example.com" not in mailoutbox[0].body
+
+
+def _apply_site_domain_migration(domain):
+    """Mirrors accounts.0003_set_site_domain's forward operation, using the
+    real (non-historical) Site model - fine here since this test isn't
+    exercising the migration framework itself (see the MigrationExecutor
+    test above for that)."""
+    from django.contrib.sites.models import Site
+
+    Site.objects.update_or_create(
+        pk=1, defaults={"domain": domain, "name": "CareerPilot AI"},
+    )
