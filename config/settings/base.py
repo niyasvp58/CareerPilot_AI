@@ -191,3 +191,38 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CLAUDE_API_KEY = env("CLAUDE_API_KEY", default="")
 CLAUDE_MODEL = env("CLAUDE_MODEL", default="claude-sonnet-4-5")
 AI_MOCK_MODE = env.bool("AI_MOCK_MODE", default=True)
+
+# --- Error logging ---
+# Django's own default logging config only sends django.request errors (any
+# uncaught 500) to two handlers: "console" (filtered to DEBUG=True only - so
+# silent in production) and "mail_admins" (requires ADMINS to be set, which
+# this project doesn't do). Net effect: with no override, a production 500
+# leaves no trace anywhere - not a bug in the view, a gap in logging config.
+# This adds one plain stdout/stderr handler, active regardless of DEBUG, so
+# Render's Runtime Logs actually capture the full traceback. It does NOT
+# change what end users see (Django's generic 500 page in production is
+# untouched - this only affects what's written to the server's own log
+# stream) and does NOT touch DEBUG, which stays False in production.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
