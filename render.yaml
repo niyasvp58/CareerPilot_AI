@@ -70,4 +70,4 @@ services:
       # the SendGrid dashboard - a real API key alone does not make delivery
       # work. Replace this placeholder with your actual verified address.
       - key: DEFAULT_FROM_EMAIL
-        value: no-reply@careerpilot.example
+        value: niyasvp58@gmail.com
