@@ -769,3 +769,64 @@ def test_sendgrid_backend_never_logs_the_api_key(settings, caplog):
             backend.send_messages([_make_message()])
 
     assert "super-secret-key-value" not in caplog.text
+
+
+def test_sendgrid_backend_logs_status_and_redacted_body(settings, caplog):
+    """
+    The diagnostic logging must capture enough to distinguish sender-
+    verification failures from other 403/401 causes (status + body), while
+    never leaking an email address that happens to appear in SendGrid's own
+    error text (e.g. a malformed-recipient validation message).
+    """
+    import logging
+
+    import requests
+
+    settings.SENDGRID_API_KEY = "fake-key-for-test"
+    backend = SendGridAPIEmailBackend()
+
+    response = MagicMock(status_code=403)
+    response.text = (
+        '{"errors": [{"message": "does not match a verified Sender Identity. '
+        'The attempted sender was leaked@example.com", "field": "from"}]}'
+    )
+    response.raise_for_status.side_effect = requests.HTTPError(
+        "403 Client Error: Forbidden", response=response
+    )
+
+    with caplog.at_level(logging.ERROR):
+        with patch("apps.accounts.email_backends.requests.post", return_value=response):
+            with pytest.raises(requests.HTTPError):
+                backend.send_messages([_make_message()])
+
+    assert "status=403" in caplog.text
+    assert "verified Sender Identity" in caplog.text  # the diagnostic signal we need
+    assert "leaked@example.com" not in caplog.text  # redacted despite being in SendGrid's own body
+    assert "[redacted-email]" in caplog.text
+    assert "fake-key-for-test" not in caplog.text
+
+
+def test_sendgrid_backend_logging_handles_connection_error_with_no_response():
+    """A connection-level failure (no HTTP response at all) must not crash
+    the error-logging path itself - exc.response is None in that case."""
+    import requests
+
+    backend = SendGridAPIEmailBackend()
+
+    with patch(
+        "apps.accounts.email_backends.requests.post",
+        side_effect=requests.ConnectionError("connection refused"),
+    ):
+        with pytest.raises(requests.ConnectionError):
+            backend.send_messages([_make_message()])
+
+
+def test_sendgrid_backend_redacts_body_truncates_to_500_chars():
+    from apps.accounts.email_backends import _redact_sendgrid_body
+
+    long_body = "x" * 600
+    assert len(_redact_sendgrid_body(long_body)) == 500
+
+    redacted = _redact_sendgrid_body("contact someone@example.com for help")
+    assert "someone@example.com" not in redacted
+    assert "[redacted-email]" in redacted
