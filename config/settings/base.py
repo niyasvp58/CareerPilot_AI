@@ -200,6 +200,15 @@ CLAUDE_API_KEY = env("CLAUDE_API_KEY", default="")
 CLAUDE_MODEL = env("CLAUDE_MODEL", default="claude-sonnet-4-5")
 AI_MOCK_MODE = env.bool("AI_MOCK_MODE", default=True)
 
+# --- Gemini API (apps.ai_core) ---
+# Same pattern as the Claude settings above: GEMINI_API_KEY is read from the
+# environment only, AI_PROVIDER picks which client apps.ai_core.services
+# dispatches to, and defaults to "claude" so nothing changes for existing
+# deployments until this is explicitly opted into.
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.5-flash")
+AI_PROVIDER = env("AI_PROVIDER", default="claude")
+
 # --- Error logging ---
 # Django's own default logging config only sends django.request errors (any
 # uncaught 500) to two handlers: "console" (filtered to DEBUG=True only - so

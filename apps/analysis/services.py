@@ -2,9 +2,8 @@ import json
 
 from django.db import IntegrityError, transaction
 
-from apps.ai_core.client import ClaudeAPIError
 from apps.ai_core.models import AIInteraction
-from apps.ai_core.services import call_claude_and_log
+from apps.ai_core.services import AIProviderError, call_claude_and_log
 
 from .models import CVAnalysis
 
@@ -103,7 +102,7 @@ def get_or_create_analysis(user, cv, application) -> CVAnalysis:
         response, interaction = call_claude_and_log(
             user, AIInteraction.Feature.CV_ANALYSIS, prompt
         )
-    except ClaudeAPIError as exc:
+    except AIProviderError as exc:
         raise AnalysisError(f"AI analysis failed: {exc}") from exc
 
     data = _parse_and_validate(response.content)
