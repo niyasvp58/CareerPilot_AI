@@ -1,10 +1,25 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
+from django.db.models.functions import TruncMonth
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.analysis.models import CVAnalysis
+from apps.cv.models import CV
+
 from .forms import ApplicationForm
 from .models import Application
+
+# Status → chart colour, kept here (not in the template) so the chart's
+# colour key stays in one place and matches the existing stat-tile colours
+# (offer=green, rejected=red) used elsewhere on the dashboard.
+_STATUS_CHART_COLORS = {
+    Application.Status.SAVED: "var(--color-text-secondary)",
+    Application.Status.APPLIED: "var(--color-brand-blue)",
+    Application.Status.INTERVIEW: "var(--color-brand-violet)",
+    Application.Status.OFFER: "#059669",
+    Application.Status.REJECTED: "#dc2626",
+}
 
 
 @login_required
@@ -16,6 +31,8 @@ def dashboard(request):
         row["status"]: row["count"]
         for row in applications.values("status").annotate(count=Count("id"))
     }
+    # Kept exactly as before (same 6 keys) - existing tests assert this
+    # dict's exact shape, and other dashboard data is passed separately.
     stats = {
         "total": sum(counts_by_status.values()),
         "saved": counts_by_status.get(Application.Status.SAVED, 0),
@@ -28,10 +45,77 @@ def dashboard(request):
     # Meta.ordering = ["-created_at"] already sorts newest-first; just slice it.
     recent_applications = applications[:5]
 
+    # Status breakdown for the chart - percentages computed here (not in the
+    # template, which can't do division) and only for statuses that actually
+    # have at least one application, so the chart never implies a status
+    # exists with 0% of a segment.
+    status_breakdown = []
+    if stats["total"]:
+        for status, label in Application.Status.choices:
+            count = counts_by_status.get(status, 0)
+            if count:
+                status_breakdown.append({
+                    "label": label,
+                    "count": count,
+                    "percent": round(count / stats["total"] * 100, 1),
+                    "color": _STATUS_CHART_COLORS[status],
+                })
+
+    user_cvs = CV.objects.filter(user=request.user)
+    cv_stats = {
+        "count": user_cvs.count(),
+        # CV.Meta.ordering = ["-uploaded_at"], so .first() is the most recent.
+        "latest": user_cvs.first(),
+    }
+
+    analyses = (
+        CVAnalysis.objects.filter(user=request.user)
+        .select_related("cv", "application")
+    )
+    analysis_stats = {
+        "count": analyses.count(),
+        # CVAnalysis.Meta.ordering = ["-created_at"]; slicing avoids a 2nd count query.
+        "recent": list(analyses[:3]),
+    }
+
+    # "Applications over time" is only meaningful once there's more than one
+    # month of activity to compare - otherwise it's a single bar, which
+    # doesn't show a trend and could read as a misleading/empty chart.
+    months_with_applications = (
+        applications.annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .distinct()
+        .count()
+    )
+    applications_by_month = None
+    if months_with_applications >= 2:
+        rows = (
+            applications.annotate(month=TruncMonth("created_at"))
+            .values("month")
+            .annotate(count=Count("id"))
+            .order_by("month")
+        )
+        max_count = max(row["count"] for row in rows)
+        applications_by_month = [
+            {
+                "label": row["month"].strftime("%b %Y"),
+                "count": row["count"],
+                "percent": round(row["count"] / max_count * 100, 1),
+            }
+            for row in rows
+        ]
+
     return render(
         request,
         "applications/dashboard.html",
-        {"stats": stats, "recent_applications": recent_applications},
+        {
+            "stats": stats,
+            "recent_applications": recent_applications,
+            "status_breakdown": status_breakdown,
+            "cv_stats": cv_stats,
+            "analysis_stats": analysis_stats,
+            "applications_by_month": applications_by_month,
+        },
     )
 
 

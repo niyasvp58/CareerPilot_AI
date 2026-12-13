@@ -2,16 +2,27 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-    <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">Dashboard</h2>
-    <div class="flex flex-wrap gap-3">
-        {% url 'applications:list' as applications_list_url %}
-        {% url 'applications:create' as applications_create_url %}
-        {% include "components/_button.html" with href=applications_list_url text="View all applications" variant="outline" %}
-        {% include "components/_button.html" with href=applications_create_url text="+ Add application" variant="primary" %}
+{% url 'applications:create' as create_url %}
+{% url 'cv:upload' as upload_url %}
+{% url 'analysis:run' as run_analysis_url %}
+{% url 'applications:list' as applications_list_url %}
+{% url 'cv:list' as cv_list_url %}
+{% url 'analysis:list' as analysis_list_url %}
+
+{# --- Welcome header + quick actions ------------------------------------ #}
+<div class="mb-8">
+    <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">Welcome back, {{ user.email }}</h2>
+    <p class="mt-1 text-sm" style="color: var(--color-text-secondary);">
+        Here's where your job search stands today.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-3">
+        {% include "components/_button.html" with href=create_url text="+ Add application" variant="primary" %}
+        {% include "components/_button.html" with href=upload_url text="Upload CV" variant="outline" %}
+        {% include "components/_button.html" with href=run_analysis_url text="Run AI analysis" variant="outline" %}
     </div>
 </div>
 
+{# --- Statistics overview ------------------------------------------------ #}
 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
     <div class="surface-card p-4">
         <p class="text-2xl font-bold" style="color: var(--color-text-primary);">{{ stats.total }}</p>
@@ -39,23 +50,139 @@
     </div>
 </div>
 
-<h3 class="text-sm font-medium mb-3" style="color: var(--color-text-secondary);">Recent applications</h3>
-{% if recent_applications %}
-<div class="surface-card divide-list">
-    {% for application in recent_applications %}
-    <div class="flex items-center justify-between px-4 py-3">
-        <div>
-            <a href="{% url 'applications:detail' application.pk %}"
-               class="font-medium hover:underline" style="color: var(--color-text-primary);">
-                {{ application.job_title }}
-            </a>
-            <p class="text-sm" style="color: var(--color-text-secondary);">{{ application.company }}</p>
+<div class="grid lg:grid-cols-3 gap-6 mb-8">
+
+    {# --- Recent applications -------------------------------------------- #}
+    <div class="lg:col-span-2">
+        {% include "components/_page_header.html" with title="Recent applications" action_href=applications_list_url action_text="View all" %}
+        {% if recent_applications %}
+        <div class="surface-card divide-list">
+            {% for application in recent_applications %}
+            <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                    <a href="{% url 'applications:detail' application.pk %}"
+                       class="font-medium hover:underline" style="color: var(--color-text-primary);">
+                        {{ application.job_title }}
+                    </a>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">
+                        {{ application.company }}
+                        {% if application.application_date %} &middot; {{ application.application_date|date:"M d, Y" }}{% endif %}
+                    </p>
+                </div>
+                {% include "applications/_status_badge.html" %}
+            </div>
+            {% endfor %}
         </div>
-        {% include "applications/_status_badge.html" %}
+        {% else %}
+        {% include "components/_empty_state.html" with text="No applications yet. Add your first one." action_href=create_url action_text="+ Add application" %}
+        {% endif %}
     </div>
-    {% endfor %}
+
+    {# --- Applications by status chart ------------------------------------ #}
+    <div>
+        <h3 class="text-sm font-medium mb-3" style="color: var(--color-text-secondary);">Applications by status</h3>
+        {% if status_breakdown %}
+        <div class="surface-card p-4">
+            <div class="stat-bar" role="img"
+                 aria-label="Application status breakdown: {% for row in status_breakdown %}{{ row.label }} {{ row.count }}{% if not forloop.last %}, {% endif %}{% endfor %}.">
+                {% for row in status_breakdown %}
+                <div style="width: {{ row.percent }}%; background-color: {{ row.color }};"></div>
+                {% endfor %}
+            </div>
+            <ul class="mt-4 space-y-2 text-sm">
+                {% for row in status_breakdown %}
+                <li class="flex items-center justify-between">
+                    <span class="flex items-center gap-2" style="color: var(--color-text-secondary);">
+                        <span class="stat-bar-swatch" style="background-color: {{ row.color }};"></span>
+                        {{ row.label }}
+                    </span>
+                    <span style="color: var(--color-text-primary);">{{ row.count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        {% include "components/_empty_state.html" with text="Add an application to see your status breakdown." %}
+        {% endif %}
+    </div>
 </div>
-{% else %}
-{% include "components/_empty_state.html" with text="No applications yet. Add your first one." %}
+
+{% if applications_by_month %}
+{# --- Applications over time chart ------------------------------------- #}
+<div class="mb-8">
+    <h3 class="text-sm font-medium mb-3" style="color: var(--color-text-secondary);">Applications over time</h3>
+    <div class="surface-card p-4">
+        <div class="month-bar-chart" role="img"
+             aria-label="Applications per month: {% for row in applications_by_month %}{{ row.label }} {{ row.count }}{% if not forloop.last %}, {% endif %}{% endfor %}.">
+            {% for row in applications_by_month %}
+            <div class="month-bar-col">
+                <div class="month-bar" style="height: {{ row.percent }}%;" title="{{ row.count }}"></div>
+                <span class="month-bar-label">{{ row.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
 {% endif %}
+
+<div class="grid sm:grid-cols-2 gap-6">
+
+    {# --- CV overview ------------------------------------------------------ #}
+    <div>
+        {% include "components/_page_header.html" with title="Your CVs" action_href=cv_list_url action_text="Manage CVs" %}
+        {% if cv_stats.latest %}
+        <div class="surface-card p-4">
+            <p class="text-sm" style="color: var(--color-text-secondary);">
+                {{ cv_stats.count }} CV{{ cv_stats.count|pluralize }} uploaded
+            </p>
+            <div class="mt-3 flex items-center justify-between">
+                <div>
+                    <p class="font-medium" style="color: var(--color-text-primary);">{{ cv_stats.latest.original_filename }}</p>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">
+                        Uploaded {{ cv_stats.latest.uploaded_at|date:"M d, Y" }}
+                    </p>
+                </div>
+                {% if cv_stats.latest.extraction_status == "SUCCESS" %}
+                    {% include "components/_badge.html" with label="Text extracted" color="emerald" %}
+                {% elif cv_stats.latest.extraction_status == "EMPTY" or cv_stats.latest.extraction_status == "ENCRYPTED" %}
+                    {% include "components/_badge.html" with label="No extractable text" color="amber" %}
+                {% else %}
+                    {% include "components/_badge.html" with label="Could not read PDF" color="red" %}
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        {% include "components/_empty_state.html" with text="No CVs uploaded yet. Upload one to get started." action_href=upload_url action_text="Upload CV" %}
+        {% endif %}
+    </div>
+
+    {# --- AI analysis overview ---------------------------------------------- #}
+    <div>
+        {% include "components/_page_header.html" with title="AI analyses" action_href=run_analysis_url action_text="Run new analysis" %}
+        {% if analysis_stats.recent %}
+        <div class="surface-card divide-list">
+            {% for analysis in analysis_stats.recent %}
+            <a href="{% url 'analysis:detail' analysis.pk %}"
+               class="flex items-center justify-between px-4 py-3" style="color: var(--color-text-primary);">
+                <div>
+                    <p class="font-medium" style="color: var(--color-text-primary);">
+                        {{ analysis.application.job_title }}
+                    </p>
+                    <p class="text-sm" style="color: var(--color-text-secondary);">
+                        {{ analysis.cv.original_filename }} &middot; {{ analysis.created_at|date:"M d, Y" }}
+                    </p>
+                </div>
+                <span class="text-lg font-bold" style="color: var(--color-text-primary);">{{ analysis.match_score }}%</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+            {% if not cv_stats.latest or not stats.total %}
+                {% include "components/_empty_state.html" with text="Add an application and upload a CV to run your first AI analysis." action_href=run_analysis_url action_text="Run AI analysis" %}
+            {% else %}
+                {% include "components/_empty_state.html" with text="No analyses yet. Run your first one to see how your CV matches a role." action_href=run_analysis_url action_text="Run AI analysis" %}
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
 {% endblock %}

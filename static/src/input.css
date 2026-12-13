@@ -414,6 +414,64 @@
        appear visually off-center within the input box. */
     padding-right: calc(var(--spacing) * 3 + 0.5em);
   }
+
+  /* --- Dashboard charts (templates/applications/dashboard.html) --------- */
+
+  /* Segmented horizontal bar for the applications-by-status breakdown -
+     each segment's width is set inline per-row, from a real percentage
+     computed in the view (apps/applications/views.py). */
+  .stat-bar {
+    display: flex;
+    width: 100%;
+    height: 0.75rem;
+    border-radius: 9999px;
+    overflow: hidden;
+    background-color: var(--color-surface-muted);
+  }
+
+  .stat-bar-swatch {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 9999px;
+  }
+
+  /* Applications-over-time bar chart - columns scaled by percentage of the
+     month with the most applications (also computed in the view). */
+  .month-bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: calc(var(--spacing) * 3);
+    height: 8rem;
+  }
+
+  .month-bar-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+  }
+
+  .month-bar {
+    width: 100%;
+    max-width: 2.5rem;
+    min-height: 0.25rem;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    background-image: linear-gradient(
+      to top,
+      var(--color-brand-blue),
+      var(--color-brand-violet)
+    );
+  }
+
+  .month-bar-label {
+    margin-top: calc(var(--spacing) * 2);
+    font-size: var(--text-xs, 0.75rem);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
