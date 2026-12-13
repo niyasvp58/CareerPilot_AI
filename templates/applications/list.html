@@ -2,30 +2,25 @@
 {% block title %}My Applications{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-6">
-    <h2 class="text-xl font-bold text-slate-900">My Applications</h2>
-    <a href="{% url 'applications:create' %}"
-       class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
-        + Add application
-    </a>
-</div>
+{% url 'applications:create' as applications_create_url %}
+{% include "components/_page_header.html" with title="My Applications" action_href=applications_create_url action_text="+ Add application" %}
 
 {% if applications %}
-<div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-200">
+<div class="surface-card divide-list">
     {% for application in applications %}
     <div class="flex items-center justify-between px-4 py-3">
         <div>
             <a href="{% url 'applications:detail' application.pk %}"
-               class="font-medium text-slate-900 hover:underline">
+               class="font-medium hover:underline" style="color: var(--color-text-primary);">
                 {{ application.job_title }}
             </a>
-            <p class="text-sm text-slate-500">{{ application.company }}</p>
+            <p class="text-sm" style="color: var(--color-text-secondary);">{{ application.company }}</p>
         </div>
         {% include "applications/_status_badge.html" %}
     </div>
     {% endfor %}
 </div>
 {% else %}
-<p class="text-slate-500">No applications yet. Add your first one.</p>
+{% include "components/_empty_state.html" with text="No applications yet. Add your first one." %}
 {% endif %}
 {% endblock %}

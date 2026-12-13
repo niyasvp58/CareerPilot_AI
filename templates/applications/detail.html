@@ -2,36 +2,32 @@
 {% block title %}{{ application.job_title }}{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-lg border border-slate-200 p-6 max-w-xl space-y-4">
+<div class="surface-card p-6 max-w-xl space-y-4">
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-xl font-bold text-slate-900">{{ application.job_title }}</h2>
-            <p class="text-slate-500">{{ application.company }}</p>
+            <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">{{ application.job_title }}</h2>
+            <p style="color: var(--color-text-secondary);">{{ application.company }}</p>
         </div>
         {% include "applications/_status_badge.html" %}
     </div>
 
-    <p class="text-sm text-slate-500">
+    <p class="text-sm" style="color: var(--color-text-secondary);">
         Application date: {{ application.application_date|default:"—" }}
     </p>
 
     <div>
-        <h3 class="text-sm font-medium text-slate-700 mb-1">Job description</h3>
-        <p class="text-slate-600 whitespace-pre-line">
+        <h3 class="text-sm font-medium mb-1" style="color: var(--color-text-secondary);">Job description</h3>
+        <p class="whitespace-pre-line" style="color: var(--color-text-primary);">
             {{ application.job_description|default:"No description added." }}
         </p>
     </div>
 
-    <div class="flex gap-3 pt-2">
-        <a href="{% url 'applications:update' application.pk %}"
-           class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">
-            Edit
-        </a>
-        <a href="{% url 'applications:delete' application.pk %}"
-           class="rounded-md border border-red-300 text-red-600 px-4 py-2 text-sm font-medium hover:bg-red-50">
-            Delete
-        </a>
-        <a href="{% url 'applications:list' %}" class="text-sm text-slate-500 hover:underline self-center">
+    <div class="flex flex-wrap items-center gap-3 pt-2">
+        {% url 'applications:update' application.pk as update_url %}
+        {% url 'applications:delete' application.pk as delete_url %}
+        {% include "components/_button.html" with href=update_url text="Edit" variant="outline" %}
+        {% include "components/_button.html" with href=delete_url text="Delete" variant="danger" %}
+        <a href="{% url 'applications:list' %}" class="text-sm nav-link">
             ← Back to list
         </a>
     </div>

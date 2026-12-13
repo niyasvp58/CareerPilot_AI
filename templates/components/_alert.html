@@ -1,0 +1,12 @@
+{% comment %}
+Usage: {% include "components/_alert.html" with level="error" text=error %}
+level: error | success | info (default: info)
+{% endcomment %}
+{% if text %}
+<p class="mb-4 rounded-md border px-3 py-2 text-sm"
+   style="{% if level == "error" %}background-color: color-mix(in srgb, #dc2626 8%, transparent); border-color: color-mix(in srgb, #dc2626 30%, transparent); color: #dc2626;
+          {% elif level == "success" %}background-color: color-mix(in srgb, #059669 8%, transparent); border-color: color-mix(in srgb, #059669 30%, transparent); color: #059669;
+          {% else %}background-color: color-mix(in srgb, #2563eb 8%, transparent); border-color: color-mix(in srgb, #2563eb 30%, transparent); color: #2563eb;{% endif %}">
+    {{ text }}
+</p>
+{% endif %}

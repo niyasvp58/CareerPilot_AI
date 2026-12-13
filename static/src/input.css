@@ -167,6 +167,26 @@
     background-color: var(--color-surface-muted);
   }
 
+  .btn-danger {
+    color: #dc2626;
+    background-color: transparent;
+    border: 1px solid color-mix(in srgb, #dc2626 35%, transparent);
+  }
+  .btn-danger:hover {
+    background-color: color-mix(in srgb, #dc2626 8%, transparent);
+  }
+
+  /* Solid variant, for the final "yes, really delete" confirmation action
+     only - kept visually distinct (filled, not outlined) from the plain
+     `.btn-danger` link used to navigate to a delete-confirmation page. */
+  .btn-danger-solid {
+    color: var(--color-white);
+    background-color: #dc2626;
+  }
+  .btn-danger-solid:hover {
+    background-color: #b91c1c;
+  }
+
   .form-label {
     display: block;
     font-size: var(--text-sm);
@@ -187,6 +207,20 @@
   }
   .form-input::placeholder {
     color: var(--color-text-secondary);
+  }
+
+  /* Shared "list of rows inside a card" pattern (dashboard recents, CV
+     list, application list, analysis list) - replaces each page's own
+     `divide-y divide-slate-200`, which doesn't adapt to dark mode. */
+  .divide-list > * + * {
+    border-top: 1px solid var(--color-surface-border);
+  }
+
+  /* Row hover for list rows that are themselves links (e.g. the analysis
+     list) - theme-aware via the surface token, unlike the hardcoded
+     `hover:bg-slate-50` it replaces. */
+  .divide-list > a:hover {
+    background-color: var(--color-surface-muted);
   }
 
   .nav-link {

@@ -2,22 +2,19 @@
 {% block title %}Delete Application{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-lg border border-red-200 p-6 max-w-xl">
-    <h2 class="text-lg font-bold text-slate-900 mb-2">Delete this application?</h2>
-    <p class="text-slate-600 mb-4">
+<div class="surface-card p-6 max-w-xl" style="border-color: color-mix(in srgb, #dc2626 30%, transparent);">
+    <h2 class="text-lg font-bold mb-2" style="color: var(--color-text-primary);">Delete this application?</h2>
+    <p class="mb-4" style="color: var(--color-text-secondary);">
         "{{ application.job_title }}" at {{ application.company }} will be permanently deleted.
         This cannot be undone.
     </p>
-    <form method="post" class="flex gap-3">
+    <form method="post" class="flex flex-wrap gap-3">
         {% csrf_token %}
-        <button type="submit"
-                class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+        <button type="submit" class="btn btn-danger-solid">
             Yes, delete
         </button>
-        <a href="{% url 'applications:detail' application.pk %}"
-           class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">
-            Cancel
-        </a>
+        {% url 'applications:detail' application.pk as detail_url %}
+        {% include "components/_button.html" with href=detail_url text="Cancel" variant="outline" %}
     </form>
 </div>
 {% endblock %}

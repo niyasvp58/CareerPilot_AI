@@ -1,0 +1,5 @@
+{% if messages %}
+{% for message in messages %}
+{% include "components/_alert.html" with text=message level=message.tags|default:"info" %}
+{% endfor %}
+{% endif %}

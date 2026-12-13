@@ -2,32 +2,27 @@
 {% block title %}My CV Analyses{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-6">
-    <h2 class="text-xl font-bold text-slate-900">My CV Analyses</h2>
-    <a href="{% url 'analysis:run' %}"
-       class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
-        + Run new analysis
-    </a>
-</div>
+{% url 'analysis:run' as analysis_run_url %}
+{% include "components/_page_header.html" with title="My CV Analyses" action_href=analysis_run_url action_text="+ Run new analysis" %}
 
 {% if analyses %}
-<div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-200">
+<div class="surface-card divide-list">
     {% for analysis in analyses %}
     <a href="{% url 'analysis:detail' analysis.pk %}"
-       class="flex items-center justify-between px-4 py-3 hover:bg-slate-50">
+       class="flex items-center justify-between px-4 py-3" style="color: var(--color-text-primary);">
         <div>
-            <p class="font-medium text-slate-900">
+            <p class="font-medium" style="color: var(--color-text-primary);">
                 {{ analysis.cv.original_filename }} vs {{ analysis.application.job_title }}
             </p>
-            <p class="text-sm text-slate-500">
+            <p class="text-sm" style="color: var(--color-text-secondary);">
                 {{ analysis.application.company }} &middot; {{ analysis.created_at|date:"M d, Y" }}
             </p>
         </div>
-        <span class="text-lg font-bold text-slate-900">{{ analysis.match_score }}%</span>
+        <span class="text-lg font-bold" style="color: var(--color-text-primary);">{{ analysis.match_score }}%</span>
     </a>
     {% endfor %}
 </div>
 {% else %}
-<p class="text-slate-500">No analyses yet.</p>
+{% include "components/_empty_state.html" with text="No analyses yet." %}
 {% endif %}
 {% endblock %}

@@ -5,7 +5,7 @@ PDF_MAGIC_BYTES = b"%PDF-"
 
 
 class CVUploadForm(forms.Form):
-    file = forms.FileField()
+    file = forms.FileField(label="PDF file (max 5 MB)")
 
     def clean_file(self):
         uploaded_file = self.cleaned_data["file"]

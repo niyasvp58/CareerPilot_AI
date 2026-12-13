@@ -2,48 +2,39 @@
 {% block title %}My CVs{% endblock %}
 
 {% block content %}
-<div class="flex items-center justify-between mb-6">
-    <h2 class="text-xl font-bold text-slate-900">My CVs</h2>
-    <a href="{% url 'cv:upload' %}"
-       class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700">
-        + Upload CV
-    </a>
-</div>
+{% url 'cv:upload' as cv_upload_url %}
+{% include "components/_page_header.html" with title="My CVs" action_href=cv_upload_url action_text="+ Upload CV" %}
 
 {% if cvs %}
-<div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-200">
+<div class="surface-card divide-list">
     {% for cv in cvs %}
-    <div class="flex items-center justify-between px-4 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div>
-            <p class="font-medium text-slate-900">{{ cv.original_filename }}</p>
-            <p class="text-sm text-slate-500">
+            <p class="font-medium" style="color: var(--color-text-primary);">{{ cv.original_filename }}</p>
+            <p class="text-sm" style="color: var(--color-text-secondary);">
                 Uploaded {{ cv.uploaded_at|date:"M d, Y" }} &middot;
                 {{ cv.file_size|filesizeformat }} &middot;
                 {% if cv.extraction_status == "SUCCESS" %}
-                    <span class="text-emerald-600">Text extracted</span>
+                    <span style="color: #059669;">Text extracted</span>
                 {% elif cv.extraction_status == "EMPTY" %}
-                    <span class="text-amber-600">No extractable text</span>
+                    <span style="color: #d97706;">No extractable text</span>
                 {% elif cv.extraction_status == "ENCRYPTED" %}
-                    <span class="text-amber-600">Encrypted - text not extracted</span>
+                    <span style="color: #d97706;">Encrypted - text not extracted</span>
                 {% else %}
-                    <span class="text-red-600">Could not read PDF</span>
+                    <span style="color: #dc2626;">Could not read PDF</span>
                 {% endif %}
             </p>
         </div>
         <div class="flex gap-3">
-            <a href="{% url 'cv:download' cv.pk %}"
-               class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50">
-                Download
-            </a>
-            <a href="{% url 'cv:delete' cv.pk %}"
-               class="rounded-md border border-red-300 text-red-600 px-3 py-1.5 text-sm font-medium hover:bg-red-50">
-                Delete
-            </a>
+            {% url 'cv:download' cv.pk as cv_download_url %}
+            {% url 'cv:delete' cv.pk as cv_delete_url %}
+            {% include "components/_button.html" with href=cv_download_url text="Download" variant="outline" %}
+            {% include "components/_button.html" with href=cv_delete_url text="Delete" variant="danger" %}
         </div>
     </div>
     {% endfor %}
 </div>
 {% else %}
-<p class="text-slate-500">No CVs uploaded yet.</p>
+{% include "components/_empty_state.html" with text="No CVs uploaded yet." %}
 {% endif %}
 {% endblock %}

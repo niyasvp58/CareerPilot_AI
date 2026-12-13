@@ -1,0 +1,13 @@
+{% comment %}
+Usage: {% include "components/_badge.html" with label="Active" color="emerald" %}
+color: emerald | amber | red | slate (default: slate) - matches text-*-600 Tailwind colors
+used elsewhere in the project, independent of theme tokens since these are
+semantic status colors, not surface colors.
+{% endcomment %}
+<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+      style="{% if color == "emerald" %}background-color: color-mix(in srgb, #059669 12%, transparent); color: #059669;
+             {% elif color == "amber" %}background-color: color-mix(in srgb, #d97706 12%, transparent); color: #d97706;
+             {% elif color == "red" %}background-color: color-mix(in srgb, #dc2626 12%, transparent); color: #dc2626;
+             {% else %}background-color: var(--color-surface-muted); color: var(--color-text-secondary);{% endif %}">
+    {{ label }}
+</span>

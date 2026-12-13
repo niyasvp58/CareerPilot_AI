@@ -1,0 +1,12 @@
+{% comment %}
+Usage: {% include "components/_empty_state.html" with text="No applications yet. Add your first one." %}
+Optional action_href/action_text render a primary button below the text.
+{% endcomment %}
+<div class="text-center py-10" style="color: var(--color-text-secondary);">
+    <p>{{ text }}</p>
+    {% if action_href %}
+    <div class="mt-4">
+        {% include "components/_button.html" with href=action_href text=action_text variant="primary" %}
+    </div>
+    {% endif %}
+</div>

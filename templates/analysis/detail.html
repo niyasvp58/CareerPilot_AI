@@ -3,44 +3,44 @@
 
 {% block content %}
 <div class="max-w-2xl space-y-6">
-    <div class="bg-white rounded-lg border border-slate-200 p-6">
-        <div class="flex items-center justify-between mb-2">
-            <h2 class="text-xl font-bold text-slate-900">
+    <div class="surface-card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">
                 {{ analysis.cv.original_filename }} vs {{ analysis.application.job_title }}
             </h2>
-            <span class="text-2xl font-bold text-slate-900">{{ analysis.match_score }}%</span>
+            <span class="text-2xl font-bold" style="color: var(--color-text-primary);">{{ analysis.match_score }}%</span>
         </div>
-        <p class="text-sm text-slate-500">{{ analysis.application.company }} &middot; analyzed {{ analysis.created_at|date:"M d, Y" }}</p>
+        <p class="text-sm" style="color: var(--color-text-secondary);">{{ analysis.application.company }} &middot; analyzed {{ analysis.created_at|date:"M d, Y" }}</p>
     </div>
 
-    <div class="bg-white rounded-lg border border-slate-200 p-6">
-        <h3 class="font-medium text-slate-900 mb-2">Strengths</h3>
-        <ul class="list-disc list-inside text-slate-600 space-y-1">
+    <div class="surface-card p-6">
+        <h3 class="font-medium mb-2" style="color: var(--color-text-primary);">Strengths</h3>
+        <ul class="list-disc list-inside space-y-1" style="color: var(--color-text-secondary);">
             {% for item in analysis.strengths %}<li>{{ item }}</li>{% endfor %}
         </ul>
     </div>
 
-    <div class="bg-white rounded-lg border border-slate-200 p-6">
-        <h3 class="font-medium text-slate-900 mb-2">Missing skills</h3>
-        <ul class="list-disc list-inside text-slate-600 space-y-1">
+    <div class="surface-card p-6">
+        <h3 class="font-medium mb-2" style="color: var(--color-text-primary);">Missing skills</h3>
+        <ul class="list-disc list-inside space-y-1" style="color: var(--color-text-secondary);">
             {% for item in analysis.missing_skills %}<li>{{ item }}</li>{% endfor %}
         </ul>
     </div>
 
-    <div class="bg-white rounded-lg border border-slate-200 p-6">
-        <h3 class="font-medium text-slate-900 mb-2">Relevant experience</h3>
-        <ul class="list-disc list-inside text-slate-600 space-y-1">
+    <div class="surface-card p-6">
+        <h3 class="font-medium mb-2" style="color: var(--color-text-primary);">Relevant experience</h3>
+        <ul class="list-disc list-inside space-y-1" style="color: var(--color-text-secondary);">
             {% for item in analysis.relevant_experience %}<li>{{ item }}</li>{% endfor %}
         </ul>
     </div>
 
-    <div class="bg-white rounded-lg border border-slate-200 p-6">
-        <h3 class="font-medium text-slate-900 mb-2">Suggestions</h3>
-        <ul class="list-disc list-inside text-slate-600 space-y-1">
+    <div class="surface-card p-6">
+        <h3 class="font-medium mb-2" style="color: var(--color-text-primary);">Suggestions</h3>
+        <ul class="list-disc list-inside space-y-1" style="color: var(--color-text-secondary);">
             {% for item in analysis.suggestions %}<li>{{ item }}</li>{% endfor %}
         </ul>
     </div>
 
-    <a href="{% url 'analysis:list' %}" class="text-sm text-slate-500 hover:underline">← Back to my analyses</a>
+    <a href="{% url 'analysis:list' %}" class="text-sm nav-link">← Back to my analyses</a>
 </div>
 {% endblock %}

@@ -1,0 +1,12 @@
+{% comment %}
+Usage: {% include "components/_page_header.html" with title="My Applications" action_href="/x/" action_text="+ Add" %}
+action_href/action_text are optional; when omitted, only the title renders.
+{% endcomment %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">{{ title }}</h2>
+    {% if action_href %}
+    <div class="flex flex-wrap gap-3">
+        {% include "components/_button.html" with href=action_href text=action_text variant="primary" %}
+    </div>
+    {% endif %}
+</div>

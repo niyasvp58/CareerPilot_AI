@@ -1,0 +1,16 @@
+{% comment %}
+Usage: {% include "components/_button.html" with text="Save" variant="primary" %}
+       {% include "components/_button.html" with text="Cancel" href="/some/url/" variant="outline" %}
+variant: primary | secondary | outline | danger (default: primary)
+href: if set, renders an <a>; otherwise renders a <button type="submit">
+extra_class: optional additional classes (e.g. "w-full", "mt-2")
+{% endcomment %}
+{% if href %}
+<a href="{{ href }}" class="btn {% if variant == "secondary" %}btn-secondary{% elif variant == "outline" %}btn-outline{% elif variant == "danger" %}btn-danger{% else %}btn-primary{% endif %} {{ extra_class }}">
+    {{ text }}
+</a>
+{% else %}
+<button type="{{ type|default:"submit" }}" class="btn {% if variant == "secondary" %}btn-secondary{% elif variant == "outline" %}btn-outline{% elif variant == "danger" %}btn-danger{% else %}btn-primary{% endif %} {{ extra_class }}">
+    {{ text }}
+</button>
+{% endif %}
