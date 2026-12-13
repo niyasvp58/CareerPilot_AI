@@ -16,6 +16,7 @@ services:
       python manage.py collectstatic --noinput &&
       python manage.py migrate
     startCommand: gunicorn config.wsgi:application
+    healthCheckPath: /health/
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.prod

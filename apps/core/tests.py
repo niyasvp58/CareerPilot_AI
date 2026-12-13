@@ -60,6 +60,51 @@ def test_ping_endpoint_returns_fragment(client):
     assert b"Postgres + Django + HTMX" in response.content
 
 
+# --- Health-check endpoint ---
+
+@pytest.mark.django_db
+def test_health_endpoint_returns_200_when_database_is_reachable(client):
+    response = client.get("/health/")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+@pytest.mark.django_db
+def test_health_endpoint_returns_503_when_database_check_fails(client, monkeypatch):
+    from django.db import connection
+
+    def _broken_cursor(*args, **kwargs):
+        raise Exception("super secret connection string leaked here")
+
+    monkeypatch.setattr(connection, "cursor", _broken_cursor)
+
+    response = client.get("/health/")
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "error"}
+
+
+@pytest.mark.django_db
+def test_health_endpoint_error_response_does_not_expose_exception_details(client, monkeypatch):
+    from django.db import connection
+
+    def _broken_cursor(*args, **kwargs):
+        raise Exception("super secret connection string leaked here")
+
+    monkeypatch.setattr(connection, "cursor", _broken_cursor)
+
+    response = client.get("/health/")
+
+    assert b"super secret connection string" not in response.content
+
+
+@pytest.mark.django_db
+def test_ping_endpoint_unaffected_by_health_endpoint(client):
+    response = client.get("/ping/")
+    assert response.status_code == 200
+    assert b"Postgres + Django + HTMX" in response.content
+
+
 # --- Custom error pages (403/404/500) ---
 
 @pytest.mark.django_db
