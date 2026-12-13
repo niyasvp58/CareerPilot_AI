@@ -257,6 +257,74 @@
   [data-theme="dark"] .theme-icon-dark {
     display: inline;
   }
+
+  /* --- Public landing page (templates/core/home.html) ------------------ */
+
+  .feature-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-surface-border);
+    border-radius: var(--radius-lg);
+    padding: calc(var(--spacing) * 6);
+  }
+
+  .step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-full, 9999px);
+    font-weight: var(--font-weight-bold, 700);
+    color: var(--color-white);
+    background-image: linear-gradient(
+      to bottom right,
+      var(--color-brand-blue),
+      var(--color-brand-violet)
+    );
+  }
+
+  .cta-band {
+    border-radius: var(--radius-lg);
+    background-image: linear-gradient(
+      to right,
+      var(--color-brand-blue),
+      var(--color-brand-violet)
+    );
+    color: var(--color-white);
+  }
+
+  /* Hero's abstract "AI network" visual - a handful of nodes connected by
+     lines, drifting slowly. Pure CSS/SVG (no 3D library): see Phase 3
+     plan for why Three.js wasn't used for one decorative element. */
+  .hero-visual-node {
+    animation: hero-node-drift 16s ease-in-out infinite;
+  }
+  .hero-visual-node-1 {
+    animation-duration: 16s;
+    animation-delay: 0s;
+  }
+  .hero-visual-node-2 {
+    animation-duration: 20s;
+    animation-delay: -4s;
+  }
+  .hero-visual-node-3 {
+    animation-duration: 13s;
+    animation-delay: -8s;
+  }
+  .hero-visual-node-4 {
+    animation-duration: 18s;
+    animation-delay: -2s;
+  }
+
+  @keyframes hero-node-drift {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(6px, -8px);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

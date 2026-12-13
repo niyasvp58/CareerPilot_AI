@@ -5,7 +5,7 @@ from django.utils import timezone
 def home(request):
     if request.user.is_authenticated:
         return redirect("applications:dashboard")
-    return redirect("accounts:login")
+    return render(request, "core/home.html")
 
 
 def ping(request):

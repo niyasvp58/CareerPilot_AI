@@ -1,25 +1,148 @@
 {% extends "base.html" %}
 
-{% block title %}Home{% endblock %}
+{% block title %}CareerPilot AI — Your Career. Your Potential. Your Next Opportunity.{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-    <div class="surface-card p-6">
-        <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">Phase 0 is wired up 🎉</h2>
-        <p class="mt-2" style="color: var(--color-text-secondary);">
-            Django + PostgreSQL + Tailwind CSS are working together. Click the button
-            below — it's an HTMX request that swaps in a fragment rendered by Django,
-            with no page reload and no custom JavaScript.
+<div class="space-y-20">
+
+    {# --- A. Hero ------------------------------------------------------ #}
+    <section class="grid md:grid-cols-2 gap-10 items-center pt-4">
+        <div>
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">
+                <span class="brand-gradient-text">Your Career. Your Potential.</span>
+                <span style="color: var(--color-text-primary);">Your Next Opportunity.</span>
+            </h1>
+            <p class="mt-5 text-base sm:text-lg" style="color: var(--color-text-secondary);">
+                CareerPilot AI helps you track job applications, manage your CVs and
+                understand how well you match the roles you're applying for — using
+                AI to compare your CV against each job description and highlight
+                what to improve.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-4">
+                {% url 'accounts:register' as register_url %}
+                {% url 'accounts:login' as login_url %}
+                {% include "components/_button.html" with href=register_url text="Get Started" variant="primary" %}
+                {% include "components/_button.html" with href=login_url text="Sign In" variant="outline" %}
+            </div>
+        </div>
+
+        <div class="flex justify-center md:justify-end" aria-hidden="true">
+            <svg viewBox="0 0 320 320" width="280" height="280" class="max-w-full h-auto" role="presentation">
+                <defs>
+                    <radialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="var(--color-brand-blue)" stop-opacity="0.18"/>
+                        <stop offset="100%" stop-color="var(--color-brand-violet)" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="heroLine" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="var(--color-brand-blue)"/>
+                        <stop offset="100%" stop-color="var(--color-brand-violet)"/>
+                    </linearGradient>
+                </defs>
+                <circle cx="160" cy="160" r="150" fill="url(#heroGlow)"/>
+                <g stroke="url(#heroLine)" stroke-width="1.5" opacity="0.6">
+                    <line x1="160" y1="100" x2="90" y2="170"/>
+                    <line x1="160" y1="100" x2="230" y2="170"/>
+                    <line x1="160" y1="100" x2="160" y2="220"/>
+                    <line x1="90" y1="170" x2="160" y2="220"/>
+                    <line x1="230" y1="170" x2="160" y2="220"/>
+                </g>
+                <circle class="hero-visual-node hero-visual-node-1" cx="160" cy="100" r="10" fill="var(--color-brand-blue)"/>
+                <circle class="hero-visual-node hero-visual-node-2" cx="90" cy="170" r="8" fill="var(--color-brand-violet)"/>
+                <circle class="hero-visual-node hero-visual-node-3" cx="230" cy="170" r="8" fill="var(--color-brand-violet)"/>
+                <circle class="hero-visual-node hero-visual-node-4" cx="160" cy="220" r="12" fill="var(--color-brand-blue)"/>
+            </svg>
+        </div>
+    </section>
+
+    {# --- B. Features ---------------------------------------------------- #}
+    <section>
+        <h2 class="text-2xl font-bold text-center" style="color: var(--color-text-primary);">Everything you need to manage your job search</h2>
+        <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="feature-card">
+                <h3 class="font-semibold mb-2" style="color: var(--color-text-primary);">Smart CV Analysis</h3>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    Compare a CV against a specific job description and see how well it matches.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3 class="font-semibold mb-2" style="color: var(--color-text-primary);">Job Application Management</h3>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    Track every application's status, from saved through to offer or rejection, in one place.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3 class="font-semibold mb-2" style="color: var(--color-text-primary);">CV Management</h3>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    Upload and organize the CVs you use across different applications.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3 class="font-semibold mb-2" style="color: var(--color-text-primary);">Career Insights</h3>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    See your application history and outcomes laid out clearly on your dashboard.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3 class="font-semibold mb-2" style="color: var(--color-text-primary);">Skill Gap Discovery</h3>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    Find out which skills a job description asks for that your CV doesn't yet show.
+                </p>
+            </div>
+            <div class="feature-card">
+                <h3 class="font-semibold mb-2" style="color: var(--color-text-primary);">AI Recommendations</h3>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    Get concrete suggestions for improving your CV for a given role.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    {# --- C. How it works ------------------------------------------------ #}
+    <section>
+        <h2 class="text-2xl font-bold text-center" style="color: var(--color-text-primary);">How it works</h2>
+        <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div class="text-center">
+                <div class="step-number mx-auto">1</div>
+                <h3 class="mt-4 font-semibold" style="color: var(--color-text-primary);">Upload your CV</h3>
+                <p class="mt-1 text-sm" style="color: var(--color-text-secondary);">Add your CV as a PDF.</p>
+            </div>
+            <div class="text-center">
+                <div class="step-number mx-auto">2</div>
+                <h3 class="mt-4 font-semibold" style="color: var(--color-text-primary);">Find an opportunity</h3>
+                <p class="mt-1 text-sm" style="color: var(--color-text-secondary);">Add a job application you're interested in.</p>
+            </div>
+            <div class="text-center">
+                <div class="step-number mx-auto">3</div>
+                <h3 class="mt-4 font-semibold" style="color: var(--color-text-primary);">Analyse your CV</h3>
+                <p class="mt-1 text-sm" style="color: var(--color-text-secondary);">Run an AI analysis against the job description.</p>
+            </div>
+            <div class="text-center">
+                <div class="step-number mx-auto">4</div>
+                <h3 class="mt-4 font-semibold" style="color: var(--color-text-primary);">Improve and track</h3>
+                <p class="mt-1 text-sm" style="color: var(--color-text-secondary);">Act on the suggestions and track your progress.</p>
+            </div>
+        </div>
+    </section>
+
+    {# --- D. About -------------------------------------------------------- #}
+    <section class="surface-card p-6 sm:p-8 max-w-3xl mx-auto">
+        <h2 class="text-2xl font-bold mb-3" style="color: var(--color-text-primary);">About CareerPilot AI</h2>
+        <p style="color: var(--color-text-secondary);">
+            CareerPilot AI brings your CVs, job applications and AI-powered analysis
+            together in one place, so you can see how well you match each role you
+            apply for and what to improve, instead of managing spreadsheets and
+            guesswork across different tools.
         </p>
-        <button
-            class="btn btn-primary mt-4"
-            hx-get="{% url 'core:ping' %}"
-            hx-target="#ping-result"
-            hx-swap="innerHTML"
-        >
-            Ping the server
-        </button>
-        <div id="ping-result" class="mt-4 text-sm" style="color: var(--color-text-secondary);"></div>
-    </div>
+    </section>
+
+    {# --- E. Final CTA ----------------------------------------------------- #}
+    <section class="cta-band p-8 sm:p-12 text-center">
+        <h2 class="text-2xl sm:text-3xl font-bold">Ready to take control of your job search?</h2>
+        <p class="mt-3 opacity-90">Create a free account and start tracking your applications today.</p>
+        <div class="mt-6">
+            {% include "components/_button.html" with href=register_url text="Get Started" variant="outline" extra_class="border-white! text-white!" %}
+        </div>
+    </section>
+
 </div>
 {% endblock %}

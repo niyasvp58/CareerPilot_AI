@@ -5,10 +5,12 @@ User = get_user_model()
 
 
 @pytest.mark.django_db
-def test_home_page_redirects_anonymous_user_to_login(client):
+def test_home_page_renders_landing_page_for_anonymous_user(client):
     response = client.get("/")
-    assert response.status_code == 302
-    assert response.url == "/accounts/login/"
+    assert response.status_code == 200
+    assert response.content.count(b"<h1") == 1
+    assert b'href="/accounts/register/"' in response.content
+    assert b'href="/accounts/login/"' in response.content
 
 
 @pytest.mark.django_db
