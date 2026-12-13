@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="surface-card p-8 max-w-xl mx-auto text-center">
+    <p class="text-sm font-medium" style="color: var(--color-brand-blue);">Error 404</p>
+    <h1 class="text-xl font-bold mt-1" style="color: var(--color-text-primary);">Page not found</h1>
+    <p class="mt-2" style="color: var(--color-text-secondary);">
+        The page you're looking for doesn't exist or may have moved.
+    </p>
+    <div class="mt-6">
+        {% url 'core:home' as home_url %}
+        {% include "components/_button.html" with href=home_url text="Back to home" variant="primary" %}
+    </div>
+</div>
+{% endblock %}
