@@ -170,7 +170,7 @@ def test_google_confirmation_page_uses_our_own_styled_template(client):
     # Proves our templates/socialaccount/login.html (which extends our own
     # base.html) is being used instead of allauth's bare default template -
     # our nav/branding text only appears if the real base.html was rendered.
-    assert b"AI Career" in response.content
+    assert b"CareerPilot AI" in response.content
     assert b"Continue" in response.content
     assert b'method="post"' in response.content
 
