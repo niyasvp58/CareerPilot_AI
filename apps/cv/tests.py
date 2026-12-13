@@ -227,3 +227,20 @@ def test_delete_requires_post_confirmation(client, user):
     post_response = client.post(f"/cv/{cv.pk}/delete/")
     assert post_response.status_code == 302
     assert not CV.objects.filter(pk=cv.pk).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status,expected_badge", [
+    (CV.ExtractionStatus.SUCCESS, b"Text extracted"),
+    (CV.ExtractionStatus.EMPTY, b"No extractable text"),
+    (CV.ExtractionStatus.ENCRYPTED, b"No extractable text"),
+    (CV.ExtractionStatus.ERROR, b"Could not read PDF"),
+])
+def test_list_view_shows_correct_badge_per_extraction_status(client, user, status, expected_badge):
+    CV.objects.create(
+        user=user, file=make_uploaded_pdf(name="mine.pdf"),
+        original_filename="mine.pdf", file_size=100, extraction_status=status,
+    )
+    client.force_login(user)
+    response = client.get("/cv/")
+    assert expected_badge in response.content

@@ -8,9 +8,19 @@
             <h2 class="text-xl font-bold" style="color: var(--color-text-primary);">
                 {{ analysis.cv.original_filename }} vs {{ analysis.application.job_title }}
             </h2>
-            <span class="text-2xl font-bold" style="color: var(--color-text-primary);">{{ analysis.match_score }}%</span>
+            {% if analysis.match_score >= 70 %}
+                {% include "components/_badge.html" with label=analysis.match_score suffix="% match" color="emerald" %}
+            {% elif analysis.match_score >= 40 %}
+                {% include "components/_badge.html" with label=analysis.match_score suffix="% match" color="amber" %}
+            {% else %}
+                {% include "components/_badge.html" with label=analysis.match_score suffix="% match" color="red" %}
+            {% endif %}
         </div>
-        <p class="text-sm" style="color: var(--color-text-secondary);">{{ analysis.application.company }} &middot; analyzed {{ analysis.created_at|date:"M d, Y" }}</p>
+        <p class="text-sm mb-3" style="color: var(--color-text-secondary);">{{ analysis.application.company }} &middot; analyzed {{ analysis.created_at|date:"M d, Y" }}</p>
+        <div class="stat-bar" role="img" aria-label="Match score: {{ analysis.match_score }} out of 100.">
+            <div style="width: {{ analysis.match_score }}%; background-color:
+                {% if analysis.match_score >= 70 %}#059669{% elif analysis.match_score >= 40 %}#d97706{% else %}#dc2626{% endif %};"></div>
+        </div>
     </div>
 
     <div class="surface-card p-6">

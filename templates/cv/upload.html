@@ -2,11 +2,13 @@
 {% block title %}Upload CV{% endblock %}
 
 {% block content %}
-<h2 class="text-xl font-bold mb-4" style="color: var(--color-text-primary);">Upload a CV</h2>
+<h2 class="text-xl font-bold mb-1" style="color: var(--color-text-primary);">Upload a CV</h2>
+<p class="text-sm mb-4" style="color: var(--color-text-secondary);">Accepted: PDF files, up to 5MB.</p>
 
 <form method="post" enctype="multipart/form-data" class="surface-card p-6 space-y-4 max-w-xl">
     {% csrf_token %}
     {% include "components/_form_field.html" with field=form.file %}
+    <p id="cv-selected-filename" class="text-sm -mt-2" style="color: var(--color-text-secondary);" aria-live="polite"></p>
     <button type="submit" class="btn btn-primary">
         Upload
     </button>

@@ -17,6 +17,12 @@ def analysis_list(request):
 
 @login_required
 def analysis_run(request):
+    # Scoped existence checks only, for the template's precondition empty
+    # states - the view still re-fetches/validates both objects below
+    # regardless of what's shown here; this never replaces that check.
+    has_cv = CV.objects.filter(user=request.user).exists()
+    has_application = Application.objects.filter(user=request.user).exists()
+
     error = None
     if request.method == "POST":
         form = RunAnalysisForm(request.POST, user=request.user)
@@ -36,7 +42,10 @@ def analysis_run(request):
                 return redirect("analysis:detail", pk=analysis.pk)
     else:
         form = RunAnalysisForm(user=request.user)
-    return render(request, "analysis/run.html", {"form": form, "error": error})
+    return render(
+        request, "analysis/run.html",
+        {"form": form, "error": error, "has_cv": has_cv, "has_application": has_application},
+    )
 
 
 @login_required

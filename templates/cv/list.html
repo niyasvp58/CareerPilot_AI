@@ -6,26 +6,35 @@
 {% include "components/_page_header.html" with title="My CVs" action_href=cv_upload_url action_text="+ Upload CV" %}
 
 {% if cvs %}
-<div class="surface-card divide-list">
+<div class="grid gap-4 sm:grid-cols-2">
     {% for cv in cvs %}
-    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div>
-            <p class="font-medium" style="color: var(--color-text-primary);">{{ cv.original_filename }}</p>
-            <p class="text-sm" style="color: var(--color-text-secondary);">
-                Uploaded {{ cv.uploaded_at|date:"M d, Y" }} &middot;
-                {{ cv.file_size|filesizeformat }} &middot;
-                {% if cv.extraction_status == "SUCCESS" %}
-                    <span style="color: #059669;">Text extracted</span>
-                {% elif cv.extraction_status == "EMPTY" %}
-                    <span style="color: #d97706;">No extractable text</span>
-                {% elif cv.extraction_status == "ENCRYPTED" %}
-                    <span style="color: #d97706;">Encrypted - text not extracted</span>
-                {% else %}
-                    <span style="color: #dc2626;">Could not read PDF</span>
-                {% endif %}
-            </p>
+    <div class="surface-card p-4">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <p class="font-medium" style="color: var(--color-text-primary);">{{ cv.original_filename }}</p>
+                <p class="text-sm" style="color: var(--color-text-secondary);">
+                    Uploaded {{ cv.uploaded_at|date:"M d, Y" }} &middot; {{ cv.file_size|filesizeformat }}
+                </p>
+            </div>
+            {% if cv.extraction_status == "SUCCESS" %}
+                {% include "components/_badge.html" with label="Text extracted" color="emerald" %}
+            {% elif cv.extraction_status == "EMPTY" or cv.extraction_status == "ENCRYPTED" %}
+                {% include "components/_badge.html" with label="No extractable text" color="amber" %}
+            {% else %}
+                {% include "components/_badge.html" with label="Could not read PDF" color="red" %}
+            {% endif %}
         </div>
-        <div class="flex gap-3">
+        {% if cv.extraction_status != "SUCCESS" %}
+        <p class="mt-2 text-xs" style="color: var(--color-text-secondary);">
+            {% if cv.extraction_status == "ENCRYPTED" %}
+                This PDF is password-protected, so its text couldn't be read.
+            {% else %}
+                This CV's text couldn't be read.
+            {% endif %}
+            AI analysis won't be available for this CV until it's re-uploaded as a readable PDF.
+        </p>
+        {% endif %}
+        <div class="mt-4 flex gap-3">
             {% url 'cv:download' cv.pk as cv_download_url %}
             {% url 'cv:delete' cv.pk as cv_delete_url %}
             {% include "components/_button.html" with href=cv_download_url text="Download" variant="outline" %}

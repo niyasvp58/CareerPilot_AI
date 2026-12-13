@@ -5,7 +5,14 @@ PDF_MAGIC_BYTES = b"%PDF-"
 
 
 class CVUploadForm(forms.Form):
-    file = forms.FileField(label="PDF file (max 5 MB)")
+    file = forms.FileField(
+        label="PDF file (max 5 MB)",
+        widget=forms.ClearableFileInput(attrs={
+            "accept": "application/pdf",
+            "data-filename-preview": "cv-selected-filename",
+            "aria-describedby": "cv-selected-filename",
+        }),
+    )
 
     def clean_file(self):
         uploaded_file = self.cleaned_data["file"]

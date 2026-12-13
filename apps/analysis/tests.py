@@ -328,3 +328,46 @@ def test_boolean_match_score_is_rejected(user):
     ):
         with pytest.raises(AnalysisError, match="invalid or out-of-range"):
             get_or_create_analysis(user, cv, application)
+
+
+@pytest.mark.django_db
+def test_run_view_shows_empty_state_when_no_cv_or_application(client, user):
+    client.force_login(user)
+    response = client.get("/analysis/run/")
+    assert response.status_code == 200
+    assert response.context["has_cv"] is False
+    assert response.context["has_application"] is False
+    assert b"Upload CV" in response.content
+    assert b"name=\"cv\"" not in response.content
+
+
+@pytest.mark.django_db
+def test_run_view_shows_empty_state_when_only_cv_missing(client, user):
+    make_application(user)
+    client.force_login(user)
+    response = client.get("/analysis/run/")
+    assert response.context["has_cv"] is False
+    assert response.context["has_application"] is True
+    assert b"upload a cv" in response.content.lower()
+
+
+@pytest.mark.django_db
+def test_run_view_shows_empty_state_when_only_application_missing(client, user):
+    make_cv(user)
+    client.force_login(user)
+    response = client.get("/analysis/run/")
+    assert response.context["has_cv"] is True
+    assert response.context["has_application"] is False
+    assert b"Add application" in response.content
+
+
+@pytest.mark.django_db
+def test_run_view_shows_form_when_cv_and_application_exist(client, user):
+    make_cv(user)
+    make_application(user)
+    client.force_login(user)
+    response = client.get("/analysis/run/")
+    assert response.context["has_cv"] is True
+    assert response.context["has_application"] is True
+    assert b"Run analysis" in response.content
+    assert b"data-pending-submit" in response.content

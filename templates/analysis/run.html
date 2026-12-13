@@ -4,15 +4,28 @@
 {% block content %}
 <h2 class="text-xl font-bold mb-4" style="color: var(--color-text-primary);">Analyze a CV against a Job</h2>
 
-{% include "components/_alert.html" with level="error" text=error %}
+{% if not has_cv or not has_application %}
+    {% if not has_cv and not has_application %}
+        {% url 'cv:upload' as prereq_url %}
+        {% include "components/_empty_state.html" with text="You need a CV and a job application before you can run an analysis. Upload a CV to get started." action_href=prereq_url action_text="Upload CV" %}
+    {% elif not has_cv %}
+        {% url 'cv:upload' as prereq_url %}
+        {% include "components/_empty_state.html" with text="You need to upload a CV before you can run an analysis." action_href=prereq_url action_text="Upload CV" %}
+    {% else %}
+        {% url 'applications:create' as prereq_url %}
+        {% include "components/_empty_state.html" with text="You need a job application before you can run an analysis." action_href=prereq_url action_text="Add application" %}
+    {% endif %}
+{% else %}
+    {% include "components/_alert.html" with level="error" text=error %}
 
-<form method="post" class="surface-card p-6 space-y-4 max-w-xl">
-    {% csrf_token %}
-    {% for field in form %}
-        {% include "components/_form_field.html" with field=field %}
-    {% endfor %}
-    <button type="submit" class="btn btn-primary">
-        Run analysis
-    </button>
-</form>
+    <form method="post" class="surface-card p-6 space-y-4 max-w-xl" data-pending-submit>
+        {% csrf_token %}
+        {% for field in form %}
+            {% include "components/_form_field.html" with field=field %}
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" data-pending-label="Running analysis…">
+            Run analysis
+        </button>
+    </form>
+{% endif %}
 {% endblock %}

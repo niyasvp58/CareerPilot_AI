@@ -18,7 +18,13 @@
                 {{ analysis.application.company }} &middot; {{ analysis.created_at|date:"M d, Y" }}
             </p>
         </div>
-        <span class="text-lg font-bold" style="color: var(--color-text-primary);">{{ analysis.match_score }}%</span>
+        {% if analysis.match_score >= 70 %}
+            {% include "components/_badge.html" with label=analysis.match_score suffix="%" color="emerald" %}
+        {% elif analysis.match_score >= 40 %}
+            {% include "components/_badge.html" with label=analysis.match_score suffix="%" color="amber" %}
+        {% else %}
+            {% include "components/_badge.html" with label=analysis.match_score suffix="%" color="red" %}
+        {% endif %}
     </a>
     {% endfor %}
 </div>
