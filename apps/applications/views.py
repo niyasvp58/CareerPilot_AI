@@ -121,8 +121,27 @@ def dashboard(request):
 
 @login_required
 def application_list(request):
-    applications = Application.objects.filter(user=request.user)
-    return render(request, "applications/list.html", {"applications": applications})
+    all_applications = Application.objects.filter(user=request.user)
+
+    valid_statuses = {choice.value for choice in Application.Status}
+    status_filter = request.GET.get("status")
+    if status_filter not in valid_statuses:
+        status_filter = ""
+
+    applications = all_applications
+    if status_filter:
+        applications = applications.filter(status=status_filter)
+
+    return render(
+        request,
+        "applications/list.html",
+        {
+            "applications": applications,
+            "has_any_applications": all_applications.exists(),
+            "status_filter": status_filter,
+            "status_choices": Application.Status.choices,
+        },
+    )
 
 
 @login_required

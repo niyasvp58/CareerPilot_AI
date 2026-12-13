@@ -209,6 +209,19 @@
     color: var(--color-text-secondary);
   }
 
+  /* Compact variant of .form-input for the inline HTMX status dropdown on
+     application cards - same tokens/dark-mode support, narrower sizing. */
+  .status-select {
+    display: inline-block;
+    width: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-surface-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+    font-size: var(--text-sm);
+  }
+
   /* Shared "list of rows inside a card" pattern (dashboard recents, CV
      list, application list, analysis list) - replaces each page's own
      `divide-y divide-slate-200`, which doesn't adapt to dark mode. */

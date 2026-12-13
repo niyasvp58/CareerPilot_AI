@@ -11,9 +11,10 @@
         {% include "applications/_status_badge.html" %}
     </div>
 
-    <p class="text-sm" style="color: var(--color-text-secondary);">
-        Application date: {{ application.application_date|default:"—" }}
-    </p>
+    <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm" style="color: var(--color-text-secondary);">
+        <p>Application date: {{ application.application_date|default:"—" }}</p>
+        <p>Last updated: {{ application.updated_at|date:"N j, Y, g:i a" }}</p>
+    </div>
 
     <div>
         <h3 class="text-sm font-medium mb-1" style="color: var(--color-text-secondary);">Job description</h3>

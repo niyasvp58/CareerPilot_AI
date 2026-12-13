@@ -6,11 +6,17 @@
     {% if mode == "edit" %}Edit Application{% else %}New Application{% endif %}
 </h2>
 
-<form method="post" class="surface-card p-6 space-y-4 max-w-xl">
+<form method="post" class="surface-card p-6 space-y-4 max-w-2xl">
     {% csrf_token %}
-    {% for field in form %}
-        {% include "components/_form_field.html" with field=field %}
-    {% endfor %}
+    <div class="grid gap-4 sm:grid-cols-2">
+        {% include "components/_form_field.html" with field=form.company %}
+        {% include "components/_form_field.html" with field=form.job_title %}
+    </div>
+    {% include "components/_form_field.html" with field=form.job_description %}
+    <div class="grid gap-4 sm:grid-cols-2">
+        {% include "components/_form_field.html" with field=form.application_date %}
+        {% include "components/_form_field.html" with field=form.status %}
+    </div>
     <button type="submit" class="btn btn-primary">
         {% if mode == "edit" %}Save changes{% else %}Create application{% endif %}
     </button>

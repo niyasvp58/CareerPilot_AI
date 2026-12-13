@@ -4,9 +4,12 @@
 {% block content %}
 <div class="surface-card p-6 max-w-xl" style="border-color: color-mix(in srgb, #dc2626 30%, transparent);">
     <h2 class="text-lg font-bold mb-2" style="color: var(--color-text-primary);">Delete this application?</h2>
-    <p class="mb-4" style="color: var(--color-text-secondary);">
+    <p class="mb-1" style="color: var(--color-text-secondary);">
         "{{ application.job_title }}" at {{ application.company }} will be permanently deleted.
         This cannot be undone.
+    </p>
+    <p class="text-xs mb-4" style="color: var(--color-text-secondary);">
+        Last updated {{ application.updated_at|date:"N j, Y, g:i a" }}
     </p>
     <form method="post" class="flex flex-wrap gap-3">
         {% csrf_token %}

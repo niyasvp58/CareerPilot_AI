@@ -2,7 +2,7 @@
 <span id="status-badge-{{ application.pk }}">
     <select
         name="status"
-        class="rounded-md border border-slate-300 text-sm px-2 py-1 bg-white"
+        class="status-select"
         hx-post="{% url 'applications:status_update' application.pk %}"
         hx-trigger="change"
         hx-target="#status-badge-{{ application.pk }}"

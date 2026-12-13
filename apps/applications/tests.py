@@ -211,6 +211,97 @@ def test_status_update_blocks_other_users_application(client, user, other_user):
     assert app.status == "SAVED"
 
 
+# --- List filtering ---
+
+@pytest.mark.django_db
+def test_list_view_filters_by_status(client, user):
+    Application.objects.create(user=user, company="A", job_title="Saved role", status="SAVED")
+    Application.objects.create(user=user, company="B", job_title="Applied role", status="APPLIED")
+    client.force_login(user)
+
+    response = client.get("/applications/?status=APPLIED")
+
+    assert response.status_code == 200
+    assert b"Applied role" in response.content
+    assert b"Saved role" not in response.content
+
+
+@pytest.mark.django_db
+def test_list_view_all_applications_option_shows_everything(client, user):
+    Application.objects.create(user=user, company="A", job_title="Saved role", status="SAVED")
+    Application.objects.create(user=user, company="B", job_title="Applied role", status="APPLIED")
+    client.force_login(user)
+
+    response = client.get("/applications/")
+
+    assert response.status_code == 200
+    assert b"Saved role" in response.content
+    assert b"Applied role" in response.content
+
+
+@pytest.mark.django_db
+def test_list_view_invalid_status_filter_shows_all(client, user):
+    Application.objects.create(user=user, company="A", job_title="Saved role", status="SAVED")
+    client.force_login(user)
+
+    response = client.get("/applications/?status=NOT_A_REAL_STATUS")
+
+    assert response.status_code == 200
+    assert b"Saved role" in response.content
+
+
+@pytest.mark.django_db
+def test_list_view_filter_respects_user_isolation(client, user, other_user):
+    Application.objects.create(user=user, company="Mine", job_title="Mine role", status="APPLIED")
+    Application.objects.create(user=other_user, company="Theirs", job_title="Theirs role", status="APPLIED")
+    client.force_login(user)
+
+    response = client.get("/applications/?status=APPLIED")
+
+    assert response.status_code == 200
+    assert b"Mine role" in response.content
+    assert b"Theirs role" not in response.content
+
+
+@pytest.mark.django_db
+def test_list_view_shows_empty_state_when_no_applications_match_filter(client, user):
+    Application.objects.create(user=user, company="A", job_title="Saved role", status="SAVED")
+    client.force_login(user)
+
+    response = client.get("/applications/?status=OFFER")
+
+    assert response.status_code == 200
+    assert b"Saved role" not in response.content
+    assert b"no applications" in response.content.lower()
+
+
+@pytest.mark.django_db
+def test_status_badge_preserves_htmx_attributes(client, user):
+    app = Application.objects.create(user=user, company="Acme", job_title="Role")
+    client.force_login(user)
+
+    response = client.get("/applications/")
+    content = response.content.decode()
+
+    assert f'hx-post="/applications/{app.pk}/status/"' in content
+    assert 'hx-trigger="change"' in content
+    assert f'hx-target="#status-badge-{app.pk}"' in content
+    assert 'hx-swap="outerHTML"' in content
+    assert "X-CSRFToken" in content
+    assert f'id="status-badge-{app.pk}"' in content
+
+
+@pytest.mark.django_db
+def test_detail_view_shows_updated_at(client, user):
+    app = Application.objects.create(user=user, company="Acme", job_title="Role")
+    client.force_login(user)
+
+    response = client.get(f"/applications/{app.pk}/")
+
+    assert response.status_code == 200
+    assert str(app.updated_at.year).encode() in response.content
+
+
 # --- Dashboard ---
 
 @pytest.mark.django_db
