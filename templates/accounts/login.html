@@ -2,15 +2,21 @@
 {% block title %}Log in{% endblock %}
 
 {% block content %}
-<div class="max-w-sm mx-auto surface-card p-6">
-    <h2 class="text-xl font-bold mb-4" style="color: var(--color-text-primary);">Log in</h2>
+{% include "components/_auth_backdrop.html" %}
+<div class="max-w-sm mx-auto auth-card surface-card p-6">
+    <h2 class="text-xl font-bold mb-1" style="color: var(--color-text-primary);">Welcome back</h2>
+    <p class="text-sm mb-4" style="color: var(--color-text-secondary);">Log in to continue to your dashboard.</p>
 
     {% include "components/_alert.html" with level="error" text=form.non_field_errors|join:", " %}
 
     <form method="post" class="space-y-4">
         {% csrf_token %}
         {% for field in form %}
-            {% include "components/_form_field.html" with field=field %}
+            {% if field.name == "password" %}
+                {% include "components/_password_field.html" with field=field %}
+            {% else %}
+                {% include "components/_form_field.html" with field=field %}
+            {% endif %}
         {% endfor %}
         {% include "components/_button.html" with text="Log in" variant="primary" extra_class="w-full" %}
     </form>
@@ -21,7 +27,7 @@
         <div class="flex-1 h-px" style="background-color: var(--color-surface-border);"></div>
     </div>
     {% url 'google_login' as google_login_url %}
-    {% include "components/_button.html" with href=google_login_url text="Continue with Google" variant="outline" extra_class="w-full" %}
+    {% include "components/_google_button.html" with href=google_login_url text="Continue with Google" %}
 
     <p class="text-sm mt-4" style="color: var(--color-text-secondary);">
         No account yet?

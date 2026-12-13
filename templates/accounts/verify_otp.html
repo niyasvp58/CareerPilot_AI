@@ -2,11 +2,12 @@
 {% block title %}Verify your email{% endblock %}
 
 {% block content %}
-<div class="max-w-sm mx-auto surface-card p-6">
+{% include "components/_auth_backdrop.html" %}
+<div class="max-w-sm mx-auto auth-card surface-card p-6 text-center">
     <h2 class="text-xl font-bold mb-2" style="color: var(--color-text-primary);">Verify your email</h2>
     <p class="text-sm mb-4" style="color: var(--color-text-secondary);">
-        We sent a 6-digit code to <strong>{{ email }}</strong>. Enter it below -
-        it expires in 5 minutes.
+        We've sent a 6-digit verification code to <strong>{{ email }}</strong>.
+        Enter it below to finish creating your account - it expires in 5 minutes.
     </p>
 
     {% include "components/_alert.html" with level="success" text=message %}
@@ -14,8 +15,15 @@
 
     <form method="post" action="{% url 'accounts:verify_otp' %}" class="space-y-4">
         {% csrf_token %}
+        {% load form_extras %}
         {% for field in form %}
-            {% include "components/_form_field.html" with field=field %}
+        <div>
+            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+            {{ field|add_class:"form-input otp-input" }}
+            {% if field.errors %}
+                <p class="text-sm mt-1" style="color: #dc2626;">{{ field.errors|join:", " }}</p>
+            {% endif %}
+        </div>
         {% endfor %}
         {% include "components/_button.html" with text="Verify" variant="primary" extra_class="w-full" %}
     </form>
