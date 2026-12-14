@@ -339,10 +339,15 @@ settings already filled in.
 
 **Known limitation of Render's free tier:** local disk (including uploaded CVs
 under `media/`) is **not persistent** — it's wiped on every redeploy or restart.
-This is an accepted trade-off for a portfolio deployment, not a bug; durable
-storage (e.g. S3) is listed under "Future improvements" below. The free web
-service also sleeps after 15 minutes of inactivity (the next request wakes it,
-with a short delay), and the free database expires after 90 days.
+The database rows for a CV (filename, upload date, extraction status, and the
+already-extracted text used for AI analysis) are unaffected, since they live in
+Postgres, not on disk — only the original PDF file itself, and the ability to
+re-download it, is at risk. This is an accepted trade-off for
+a portfolio deployment, not a bug; a Render Persistent Disk is the planned fix
+once the project moves to a paid Render plan (see "Future improvements" below).
+The free web service also sleeps after 15 minutes of inactivity (the next
+request wakes it, with a short delay), and the free database expires after 90
+days.
 
 ## Current limitations
 
@@ -357,7 +362,10 @@ with a short delay), and the free database expires after 90 days.
   *duplicate* analyses of the *same* pair, not high-frequency *different* ones).
 - No automated deployment, Docker setup, or CI pipeline yet.
 - Dashboard statistics and analysis results are English-only, no i18n.
-- File storage is local disk (`MEDIA_ROOT`); no cloud storage (S3 etc.) yet.
+- File storage is local disk (`MEDIA_ROOT`), ephemeral on Render's free tier
+  (see "Known limitation" above). A Render Persistent Disk is the planned fix
+  once the project upgrades to a paid plan; object storage (S3 etc.) is not
+  currently planned, since a disk is sufficient at this scale.
 
 ## Future improvements
 

@@ -205,6 +205,44 @@ def test_download_own_cv_succeeds(client, user):
 
 
 @pytest.mark.django_db
+def test_download_returns_404_when_underlying_file_is_missing(client, user):
+    cv = CV.objects.create(user=user, file=make_uploaded_pdf(name="mine.pdf"),
+                            original_filename="mine.pdf", file_size=100)
+    cv.file.storage.delete(cv.file.name)  # simulate the file disappearing (e.g. ephemeral host restart)
+    client.force_login(user)
+
+    response = client.get(f"/cv/{cv.pk}/download/")
+
+    assert response.status_code == 404
+    from django.conf import settings
+    assert str(settings.MEDIA_ROOT).encode() not in response.content
+
+
+@pytest.mark.django_db
+def test_other_user_cannot_download_cv_with_missing_file(client, user, other_user):
+    cv = CV.objects.create(user=other_user, file=make_uploaded_pdf(name="theirs.pdf"),
+                            original_filename="theirs.pdf", file_size=100)
+    cv.file.storage.delete(cv.file.name)
+    client.force_login(user)
+
+    response = client.get(f"/cv/{cv.pk}/download/")
+
+    assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_missing_file_download_does_not_delete_cv_record(client, user):
+    cv = CV.objects.create(user=user, file=make_uploaded_pdf(name="mine.pdf"),
+                            original_filename="mine.pdf", file_size=100)
+    cv.file.storage.delete(cv.file.name)
+    client.force_login(user)
+
+    client.get(f"/cv/{cv.pk}/download/")
+
+    assert CV.objects.filter(pk=cv.pk).exists()
+
+
+@pytest.mark.django_db
 def test_delete_blocks_other_users_cv(client, user, other_user):
     cv = CV.objects.create(user=other_user, file=make_uploaded_pdf(name="theirs.pdf"),
                             original_filename="theirs.pdf", file_size=100)

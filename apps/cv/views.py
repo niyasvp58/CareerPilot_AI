@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CVUploadForm
@@ -47,6 +47,11 @@ def cv_upload(request):
 @login_required
 def cv_download(request, pk):
     cv = get_object_or_404(CV, pk=pk, user=request.user)
+    if not cv.file.storage.exists(cv.file.name):
+        # The database record is kept - only the underlying file on disk is
+        # gone (e.g. an ephemeral host restarted). Report it as a clean 404
+        # rather than letting FileNotFoundError surface as an unhandled 500.
+        raise Http404("This CV's file is no longer available.")
     return FileResponse(
         cv.file.open("rb"),
         as_attachment=True,
