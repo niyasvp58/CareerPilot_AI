@@ -62,10 +62,13 @@ to build what's actually implemented — see "Architecture decisions" below.
 
 ## Screenshots
 
-_Add screenshots here before sharing this repo — see "Recommended screenshots" in
-the project's internal progress notes for exactly what to capture (dashboard with
-data, CV upload, analysis result, mobile view). None are included in this commit;
-this section is a placeholder to fill in with real captures of the running app._
+| Dashboard | CV manager |
+|---|---|
+| ![Dashboard with applications and stats](docs/screenshots/dashboard.jpg) | ![CV manager with uploaded CVs](docs/screenshots/cv-manager.jpg) |
+
+| Run AI analysis | Analysis history |
+|---|---|
+| ![Run analysis form](docs/screenshots/run-analysis.jpg) | ![List of past analyses with match scores](docs/screenshots/analysis-list.jpg) |
 
 ## Architecture overview
 
