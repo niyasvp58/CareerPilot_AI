@@ -289,6 +289,12 @@ tested against the live Claude API with a real key, since this project was built
 and verified entirely in mock mode. Treat the real-API path as implemented and
 unit-tested, not yet integration-tested against the live service.
 
+**Gemini as an alternative provider:** `apps.ai_core` also implements a Gemini
+client (`apps/ai_core/gemini_client.py`), dispatched the same way as Claude.
+Claude is the active provider by default (`AI_PROVIDER=claude`, including in
+`render.yaml`) — to switch, set `GEMINI_API_KEY`, `AI_MOCK_MODE=False`, and
+`AI_PROVIDER=gemini`. No code changes are needed either way.
+
 ## Authentication setup: email OTP and Google OAuth
 
 **Email OTP (registration verification)** — works out of the box in dev/tests: a
