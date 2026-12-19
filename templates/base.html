@@ -19,7 +19,9 @@
 <body class="min-h-screen">
     <header class="surface-card border-x-0 border-t-0 rounded-none sticky top-0 z-10">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-            <p class="text-base sm:text-lg font-bold brand-gradient-text">CareerPilot AI</p>
+            <p class="text-base sm:text-lg font-bold">
+                <a href="{% url 'core:home' %}" class="brand-gradient-text" style="text-decoration: none;">CareerPilot AI</a>
+            </p>
 
             <nav class="hidden md:flex items-center gap-4 text-sm" aria-label="Primary">
                 {% if user.is_authenticated %}

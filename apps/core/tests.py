@@ -44,6 +44,26 @@ def test_home_page_renders_landing_page_for_anonymous_user(client):
     assert b'href="/accounts/login/"' in response.content
 
 
+# --- Logo navigation (shared header, every page) ---
+
+@pytest.mark.django_db
+def test_logo_links_to_home_on_anonymous_page(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b'<a href="/"' in response.content
+    assert b'>CareerPilot AI</a>' in response.content
+
+
+@pytest.mark.django_db
+def test_logo_links_to_home_on_authenticated_dashboard_page(client):
+    user = User.objects.create_user(email="seeker@example.com", password="pass12345")
+    client.force_login(user)
+    response = client.get("/applications/dashboard/")
+    assert response.status_code == 200
+    assert b'<a href="/"' in response.content
+    assert b'>CareerPilot AI</a>' in response.content
+
+
 @pytest.mark.django_db
 def test_home_page_redirects_authenticated_user_to_dashboard(client):
     user = User.objects.create_user(email="seeker@example.com", password="pass12345")
