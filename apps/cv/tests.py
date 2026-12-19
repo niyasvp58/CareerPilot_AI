@@ -268,6 +268,90 @@ def test_delete_requires_post_confirmation(client, user):
 
 
 @pytest.mark.django_db
+def test_delete_removes_the_underlying_file_from_storage(client, user):
+    cv = CV.objects.create(user=user, file=make_uploaded_pdf(name="mine.pdf"),
+                            original_filename="mine.pdf", file_size=100)
+    file_name = cv.file.name
+    storage = cv.file.storage
+    client.force_login(user)
+
+    client.post(f"/cv/{cv.pk}/delete/")
+
+    assert not storage.exists(file_name)
+
+
+@pytest.mark.django_db
+def test_delete_succeeds_even_when_underlying_file_is_already_missing(client, user):
+    cv = CV.objects.create(user=user, file=make_uploaded_pdf(name="mine.pdf"),
+                            original_filename="mine.pdf", file_size=100)
+    cv.file.storage.delete(cv.file.name)  # simulate the file already being gone
+    client.force_login(user)
+
+    response = client.post(f"/cv/{cv.pk}/delete/")
+
+    assert response.status_code == 302
+    assert not CV.objects.filter(pk=cv.pk).exists()
+
+
+@pytest.mark.django_db
+def test_delete_shows_confirmation_warning_when_cv_has_analyses(client, user):
+    from apps.analysis.services import get_or_create_analysis
+    from apps.applications.models import Application
+
+    cv = CV.objects.create(user=user, file=make_uploaded_pdf(name="mine.pdf"),
+                            original_filename="mine.pdf", file_size=100,
+                            extracted_text="Django developer.",
+                            extraction_status=CV.ExtractionStatus.SUCCESS)
+    application = Application.objects.create(
+        user=user, company="Acme", job_title="Backend Engineer",
+        job_description="Looking for a backend engineer with Django experience.",
+    )
+    get_or_create_analysis(user, cv, application)
+    client.force_login(user)
+
+    response = client.get(f"/cv/{cv.pk}/delete/")
+
+    assert response.status_code == 200
+    assert b"1 saved analysis result" in response.content
+
+
+@pytest.mark.django_db
+def test_delete_cascades_only_this_cvs_own_analyses_not_others(client, user, other_user):
+    from apps.analysis.models import CVAnalysis
+    from apps.analysis.services import get_or_create_analysis
+    from apps.applications.models import Application
+
+    cv = CV.objects.create(user=user, file=make_uploaded_pdf(name="mine.pdf"),
+                            original_filename="mine.pdf", file_size=100,
+                            extracted_text="Django developer.",
+                            extraction_status=CV.ExtractionStatus.SUCCESS)
+    application = Application.objects.create(
+        user=user, company="Acme", job_title="Backend Engineer",
+        job_description="Looking for a backend engineer with Django experience.",
+    )
+    this_analysis = get_or_create_analysis(user, cv, application)
+
+    other_cv = CV.objects.create(user=other_user, file=make_uploaded_pdf(name="theirs.pdf"),
+                                  original_filename="theirs.pdf", file_size=100,
+                                  extracted_text="Other developer.",
+                                  extraction_status=CV.ExtractionStatus.SUCCESS)
+    other_application = Application.objects.create(
+        user=other_user, company="Globex", job_title="Frontend Engineer",
+        job_description="Looking for a frontend engineer.",
+    )
+    other_analysis = get_or_create_analysis(other_user, other_cv, other_application)
+
+    client.force_login(user)
+    response = client.post(f"/cv/{cv.pk}/delete/")
+
+    assert response.status_code == 302
+    assert not CVAnalysis.objects.filter(pk=this_analysis.pk).exists()
+    assert CVAnalysis.objects.filter(pk=other_analysis.pk).exists()
+    assert Application.objects.filter(pk=application.pk).exists()
+    assert Application.objects.filter(pk=other_application.pk).exists()
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("status,expected_badge", [
     (CV.ExtractionStatus.SUCCESS, b"Text extracted"),
     (CV.ExtractionStatus.EMPTY, b"No extractable text"),

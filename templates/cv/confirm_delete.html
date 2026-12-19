@@ -1,17 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Delete CV{% endblock %}
+{% block title %}Remove CV{% endblock %}
 
 {% block content %}
 <div class="surface-card p-6 max-w-xl" style="border-color: color-mix(in srgb, #dc2626 30%, transparent);">
-    <h2 class="text-lg font-bold mb-2" style="color: var(--color-text-primary);">Delete this CV?</h2>
+    <h2 class="text-lg font-bold mb-2" style="color: var(--color-text-primary);">Remove this CV?</h2>
     <p class="mb-4" style="color: var(--color-text-secondary);">
         "{{ cv.original_filename }}" will be permanently deleted, including the stored
         file. This cannot be undone.
     </p>
+    {% if analysis_count %}
+    <p class="mb-4" style="color: var(--color-text-secondary);">
+        This will also permanently delete {{ analysis_count }} saved analysis result{{ analysis_count|pluralize }}
+        for this CV.
+    </p>
+    {% endif %}
     <form method="post" class="flex flex-wrap gap-3">
         {% csrf_token %}
         <button type="submit" class="btn btn-danger-solid">
-            Yes, delete
+            Yes, remove
         </button>
         {% url 'cv:list' as cv_list_url %}
         {% include "components/_button.html" with href=cv_list_url text="Cancel" variant="outline" %}

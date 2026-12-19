@@ -66,4 +66,7 @@ def cv_delete(request, pk):
         cv.file.delete(save=False)  # remove the file from storage too, not just the row
         cv.delete()
         return redirect("cv:list")
-    return render(request, "cv/confirm_delete.html", {"cv": cv})
+    return render(request, "cv/confirm_delete.html", {
+        "cv": cv,
+        "analysis_count": cv.analyses.count(),
+    })

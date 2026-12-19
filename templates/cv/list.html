@@ -38,7 +38,7 @@
             {% url 'cv:download' cv.pk as cv_download_url %}
             {% url 'cv:delete' cv.pk as cv_delete_url %}
             {% include "components/_button.html" with href=cv_download_url text="Download" variant="outline" %}
-            {% include "components/_button.html" with href=cv_delete_url text="Delete" variant="danger" %}
+            {% include "components/_button.html" with href=cv_delete_url text="Remove CV" variant="danger" %}
         </div>
     </div>
     {% endfor %}
