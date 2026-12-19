@@ -623,30 +623,39 @@ from apps.accounts.forms import PasswordResetDeliveryError  # noqa: E402
 
 
 @pytest.mark.django_db
-def test_password_reset_shows_error_when_site_lookup_fails(client, settings):
+def test_password_reset_still_succeeds_even_with_a_broken_site_id(client, settings, mailoutbox):
+    """
+    EmailPasswordResetView now builds the reset link's domain from
+    settings.SITE_DOMAIN directly (domain_override), never calling
+    get_current_site() - so a misconfigured SITE_ID (no matching Site row)
+    can no longer break this flow at all. This replaces the old
+    test_password_reset_shows_error_when_site_lookup_fails, which asserted
+    the opposite (that a bad SITE_ID produced a safe error) because that
+    failure mode existed before this fix and no longer can.
+    """
     User.objects.create_user(email="resetsitefail@example.com", password="pass12345")
-    settings.SITE_ID = 999999  # no matching Site row - simulates a real config issue
+    settings.SITE_ID = 999999  # no matching Site row - would have broken get_current_site()
 
     response = client.post("/accounts/password-reset/", {"email": "resetsitefail@example.com"})
 
-    assert response.status_code == 200  # redisplays the form, NOT the "check your email" page
-    assert b"try again shortly" in response.content
+    assert response.status_code == 302
+    assert response.url == "/accounts/password-reset/done/"
+    assert len(mailoutbox) == 1
 
 
 @pytest.mark.django_db
-def test_password_reset_site_failure_does_not_reveal_account_existence(client, settings):
-    # The same failure must occur identically whether or not the submitted
-    # email matches a real account - otherwise this fix would itself become
-    # an account-enumeration side channel.
+def test_password_reset_behavior_consistent_for_real_and_fake_email_with_broken_site_id(client, settings):
+    # Must still behave identically whether or not the submitted email
+    # matches a real account, even with a broken SITE_ID - otherwise this
+    # would become an account-enumeration side channel.
     User.objects.create_user(email="realaccount@example.com", password="pass12345")
     settings.SITE_ID = 999999
 
     resp_real = client.post("/accounts/password-reset/", {"email": "realaccount@example.com"})
     resp_fake = client.post("/accounts/password-reset/", {"email": "doesnotexist@example.com"})
 
-    assert resp_real.status_code == resp_fake.status_code == 200
-    assert b"try again shortly" in resp_real.content
-    assert b"try again shortly" in resp_fake.content
+    assert resp_real.status_code == resp_fake.status_code == 302
+    assert resp_real.url == resp_fake.url == "/accounts/password-reset/done/"
 
 
 @pytest.mark.django_db
@@ -921,6 +930,56 @@ def test_password_reset_email_uses_configured_site_domain(settings, client, mail
     assert len(mailoutbox) == 1
     assert "careerpilot-ai-m4d2.onrender.com" in mailoutbox[0].body
     assert "example.com" not in mailoutbox[0].body
+
+
+@pytest.mark.django_db
+def test_password_reset_email_uses_production_domain_even_when_site_row_is_stale(
+    settings, client, mailoutbox
+):
+    """
+    This is the actual regression test for the reported production bug:
+    a real user requested a password reset from the live site and received
+    a reset link pointing at localhost:8000. Root cause: the reset link's
+    domain previously came from the Sites-framework database row, which is
+    only ever written by a one-time data migration
+    (accounts/migrations/0003_set_site_domain.py) - if that migration first
+    ran before SITE_DOMAIN was correctly set in the environment (or the
+    production database was recreated at such a moment), the row is stuck
+    with the wrong domain forever, since migrations don't re-run.
+
+    Here SITE_DOMAIN is set correctly (as it is in production, per
+    render.yaml), but the Site row is deliberately left pointing at
+    "localhost:8000" - simulating exactly that stale-migration scenario.
+    The fix (EmailPasswordResetView passing domain_override=settings.
+    SITE_DOMAIN) must produce the correct domain regardless of what the
+    Site row says.
+    """
+    settings.SITE_DOMAIN = "careerpilot-ai-m4d2.onrender.com"
+    _apply_site_domain_migration("localhost:8000")  # stale/never-fixed row
+
+    User.objects.create_user(email="stalerow@example.com", password="pass12345")
+    client.post("/accounts/password-reset/", {"email": "stalerow@example.com"})
+
+    assert len(mailoutbox) == 1
+    assert "careerpilot-ai-m4d2.onrender.com" in mailoutbox[0].body
+    assert "localhost:8000" not in mailoutbox[0].body
+
+
+@pytest.mark.django_db
+def test_password_reset_email_uses_localhost_in_local_dev(settings, client, mailoutbox):
+    """
+    Confirms local development is unaffected by the fix: with SITE_DOMAIN
+    left at its local-dev default (no env var set - see
+    config/settings/base.py), the reset link still points at
+    localhost:8000, exactly as before.
+    """
+    settings.SITE_DOMAIN = "localhost:8000"
+
+    User.objects.create_user(email="localdev@example.com", password="pass12345")
+    client.post("/accounts/password-reset/", {"email": "localdev@example.com"})
+
+    assert len(mailoutbox) == 1
+    assert "localhost:8000" in mailoutbox[0].body
 
 
 def _apply_site_domain_migration(domain):

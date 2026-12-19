@@ -1,6 +1,8 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.views import LoginView, PasswordResetView
+from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 
@@ -130,18 +132,45 @@ class EmailLoginView(LoginView):
 
 class EmailPasswordResetView(PasswordResetView):
     """
-    Same as Django's built-in PasswordResetView, except a non-user-specific
-    delivery failure (see SafePasswordResetForm) re-renders this same form
-    with a clear error instead of redirecting to the "check your email"
-    page - which would otherwise falsely claim something was sent.
+    Same as Django's built-in PasswordResetView, except for two changes:
+
+    1. A non-user-specific delivery failure (see SafePasswordResetForm)
+       re-renders this same form with a clear error instead of redirecting
+       to the "check your email" page - which would otherwise falsely claim
+       something was sent.
+    2. The reset link's domain is read directly from settings.SITE_DOMAIN
+       (via domain_override), instead of letting Django's default
+       PasswordResetForm.save() call get_current_site() and read the
+       Sites-framework database row. That row is only ever set by a
+       one-time data migration (accounts/migrations/0003_set_site_domain.py)
+       - if that migration ever ran before SITE_DOMAIN was set correctly in
+       the environment (or a database was recreated at a moment the
+       environment wasn't yet configured as expected), the row is stuck
+       with the wrong domain forever, since migrations don't re-run. Using
+       settings.SITE_DOMAIN directly here reads the *current* environment
+       value on every single request, so it can never go stale - and it
+       already defaults to "localhost:8000" for local development
+       (config/settings/base.py), so local behaviour is unchanged.
     """
 
     form_class = SafePasswordResetForm
 
     def form_valid(self, form):
+        opts = {
+            "use_https": self.request.is_secure(),
+            "token_generator": self.token_generator,
+            "from_email": self.from_email,
+            "email_template_name": self.email_template_name,
+            "subject_template_name": self.subject_template_name,
+            "request": self.request,
+            "html_email_template_name": self.html_email_template_name,
+            "extra_email_context": self.extra_email_context,
+            "domain_override": settings.SITE_DOMAIN,
+        }
         try:
-            return super().form_valid(form)
+            form.save(**opts)
         except PasswordResetDeliveryError as exc:
             return self.render_to_response(
                 self.get_context_data(form=form, error=str(exc))
             )
+        return HttpResponseRedirect(self.get_success_url())
